@@ -27,6 +27,8 @@ import { useFullscreen } from "@game/lib/fullscreen";
 import { useT } from "@game/lib/i18n";
 import { DIFFICULTIES, Difficulty, setDifficulty, useDifficulty } from "@game/lib/difficulty";
 import { dayOfYear, endDailyRun, nextRunId, setDailyRun, useDailyRun } from "@game/lib/daily";
+import { SERIES_HEARTS, SERIES_STEPS, seriesTitleKey, startSeriesGame, useSeries, useSeriesSeason } from "@game/lib/series";
+import { SeriesBoardPanel, postcardName } from "@game/components/SeriesPlay";
 import { GameModeKey, MODIFIERS_BY_MODE, Modifier, TIMER_SECONDS, effectiveModifier, setModifier, useModifierChoice, weeklyModifier } from "@game/lib/modifiers";
 
 // Екран партії проти бота, спільний для 3×3, 5×5 і гіга-поля (на сайті - так само, як у грі з новини):
@@ -690,6 +692,20 @@ const ModeTile = styled.button`
 
 
 // Ціль виклику дня / рівня кампанії і кнопка "Звичайна гра".
+// Листівка серії ліворуч від поля (на широкому екрані; на вузькому прогрес - у цілі над полем).
+const SeriesSide = styled.div`
+    display: none;
+
+    @media (min-width: 800px) {
+        display: block;
+        position: absolute;
+        right: calc(100% + 24px);
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 2;
+    }
+`;
+
 const GoalBanner = styled.div`
     display: flex;
     align-items: center;
@@ -1778,6 +1794,11 @@ export const GameScreen: React.FC<GameScreenProps> = ({
             trackEvent("campaign_level_started", { level: run.template.id });
             return;
         }
+        // Серія: "Заново" - той самий суперник (поточний крок листівки) з чистої дошки.
+        if (run?.kind === "series") {
+            startSeriesGame();
+            return;
+        }
         onRestart();
     };
 
@@ -1873,8 +1894,13 @@ export const GameScreen: React.FC<GameScreenProps> = ({
     );
 
 
+    const series = useSeries();
+    const seriesSeason = useSeriesSeason();
+    const seriesRun = run?.kind === "series";
     const goal = run
-        ? run.kind === "campaign"
+        ? seriesRun
+            ? `${t("seriesCardName", { name: postcardName(series.card, t) })} · ${t("seriesProgress", { n: String(series.opened + 1), total: String(SERIES_STEPS) })} ${"♥".repeat(series.hearts)}${"♡".repeat(SERIES_HEARTS - series.hearts)}`
+            : run.kind === "campaign"
             ? `${t("campaignLevel", { n: String((run.level ?? 0) + 1) })}: ${levelTitle(run.template)}`
             : `${t("dailyBadge", { n: String(dayOfYear()) })}: ${t(`daily_${run.template.id}` as Parameters<typeof t>[0])}`
         : "";
@@ -2189,7 +2215,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
     // рядок-кнопка з полем / складністю / модифікатором (аркуш знизу), рахунок і статус, поле,
     // панель бустерів і "Заново" внизу під пальцем.
     if (sitePhone) {
-        const title = online ? t("homeOnline") : run ? t(run.kind === "campaign" ? "homeCampaign" : "homeDaily") : t("homeQuick");
+        const title = online ? t("homeOnline") : run ? t(run.kind === "series" ? seriesTitleKey(seriesSeason) : run.kind === "campaign" ? "homeCampaign" : "homeDaily") : t("homeQuick");
         const tile = MODE_TILES.find((item) => item.id === mode) ?? MODE_TILES[0];
         const modName = t(`modifier_${activeModifier ?? "none"}` as Parameters<typeof t>[0]);
         const setupText = [BOARD_SHORT[mode], online ? null : t(`difficulty_${difficulty}` as Parameters<typeof t>[0]), modName]
@@ -2201,7 +2227,8 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                 <span aria-hidden="true">{DOCK_NAME[kind]}</span>
             </DockItem>
         );
-        const showBoosters = quick && !online;
+        // Бустери - у швидкій грі й у серії (у виклику дня й кампанії - без них).
+        const showBoosters = (quick || seriesRun) && !online;
         // Короткі підписи під кнопками панелі (повна назва - в aria-label і тултіпі кнопки).
         const DOCK_NAME: Record<BoosterKind, string> = { undo: t("dockUndo"), hint: t("dockHint"), pause: t("dockPause"), freeze: t("dockFreeze") };
         return (
@@ -2461,7 +2488,12 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                         {modeTiles}
                     </TileColumn>
                 )}
-                {quick && !online &&
+                {seriesRun && !embed && (
+                    <SeriesSide>
+                        <SeriesBoardPanel />
+                    </SeriesSide>
+                )}
+                {(quick || seriesRun) && !online &&
                     <Boosters data-tour="boosters" $site={!embed}>
                         {mainButtons}
                         {hasTimer && timerButtons}

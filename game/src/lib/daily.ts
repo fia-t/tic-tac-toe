@@ -213,7 +213,8 @@ export const useDailyState = (): DailyState => useSyncExternalStore(subscribe, g
 // рівень ШІ й модифікатор задаються на партію, звичайний попап замінює власна картка).
 // id - новий для кожного старту, щоб TicTacToe скидав дошку навіть між двома рівнями поспіль.
 export type DailyRun = {
-    kind: "daily" | "campaign";
+    // series - «Пляжна серія» (lib/series.ts): level = номер суперника (0-8).
+    kind: "daily" | "campaign" | "series";
     id: number;
     template: DailyTemplate;
     day: number;

@@ -12,9 +12,9 @@ export type GameMode = "ai-easy" | "ai-hard" | "ai-5x5" | "friend-3x3" | "friend
 export type GameOutcome = "win" | "lose" | "draw" | "x_win" | "o_win";
 
 // Звідки зіграна партія: "site" - Next.js-сайт, "embed" - гра в iframe на сторінці новини
-// (app/embed), решта - ціль Vite-білду (GAME_TARGET: portal/crazygames/poki/itch).
+// (app/embed), решта - ціль Vite-білду (GAME_TARGET: portal/crazygames/poki/itch/playgama).
 // Старі записи поля не мають (null).
-export type GameSource = "site" | "embed" | "portal" | "crazygames" | "poki" | "itch";
+export type GameSource = "site" | "embed" | "portal" | "crazygames" | "poki" | "itch" | "playgama";
 
 const buildSource: GameSource = (process.env.GAME_TARGET as GameSource | undefined) ?? "site";
 export const currentGameSource = (): GameSource => (isEmbed() ? "embed" : buildSource);

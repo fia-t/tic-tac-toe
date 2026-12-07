@@ -13,6 +13,7 @@ import { configureDailyStorage, reloadDaily, DailyState } from "@game/lib/daily"
 import { configureWalletStorage, reloadWallet, WalletState } from "@game/lib/wallet";
 import { configureCampaignStorage, reloadCampaign, CampaignState } from "@game/lib/campaign";
 import { configureProfileStorage, getProfile, reloadProfile, setLevelReporter, ProfileState } from "@game/lib/profile";
+import { configureSeriesStorage, isSeriesRun, reloadSeries, SeriesState } from "@game/lib/series";
 import { getScreen, useOpenPanel } from "@game/lib/ui";
 import { GameLoader } from "@game/components/GameLoader";
 import { setPortalTokenProvider } from "@game/lib/matchmaking";
@@ -20,20 +21,22 @@ import { refreshPortalUser, setPortalUserProvider } from "@game/lib/players";
 import { setFullscreenProvider } from "@game/lib/fullscreen";
 import { getSavedLocale, setLocale, toLocale } from "@game/lib/i18n";
 import { watchRewardedAd } from "@game/lib/adTracking";
+import { BeachScene } from "@game/components/BeachScene";
 import { LegalNotice } from "@game/components/LegalLinks";
 
 // Midgame-реклама - за часом, а не за кількістю партій (партія триває ~1 хв, і до 5-ї мало хто
 // доходив): коли гравець сам починає нову гру (не посеред результату), якщо від початку сесії чи
 // минулої реклами минуло 3 хв і відтоді зіграно хоч одну партію з ботом. Новачку в його першій
 // сесії - без реклами: він ще вирішує, чи лишатись. Ліміти частоти перевіряє ще й портал.
-const MIDGAME_INTERVAL_MS = 3 * 60_000;
+// Playgama: частоту тримає сам Bridge (вимога - без власних інтервалів поверх нього), тож там 0.
+const MIDGAME_INTERVAL_MS = sdkTarget === "playgama" ? 0 : 3 * 60_000;
 
 // Invite-лінк "Гри з другом" веде на сайт (/play/<roomId>), а не на origin, з якого
 // віддано цей білд - у самому білді маршруту /play немає. На порталі замість нього
 // використовується game.inviteLink() SDK (createInviteLink нижче).
-// На CrazyGames зовнішні посилання заборонені - там лінк лише з SDK (game.inviteLink), без фолбеку на сайт.
+// На CrazyGames і Playgama зовнішні посилання заборонені - там лінк лише з SDK, без фолбеку на сайт.
 const SITE_URL =
-    sdkTarget !== "crazygames" && process.env.NEXT_PUBLIC_SITE_URL ? process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "") : undefined;
+    sdkTarget !== "crazygames" && sdkTarget !== "playgama" && process.env.NEXT_PUBLIC_SITE_URL ? process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "") : undefined;
 
 // Ключ, під яким roomId їде в invite-параметрах порталу (game.inviteLink/getInviteParams).
 const INVITE_ROOM_KEY = "roomId";
@@ -76,10 +79,10 @@ const bannerApi: BannerApi | null =
     sdk.showBanner && sdk.clearBanner && (sdk.hasBanners ?? true) ? { show: sdk.showBanner, clear: sdk.clearBanner } : null;
 
 // На порталі "Гра з другом" відкривається без реклами: rewarded там - лише за явним вибором гравця ("+" у шапці).
-// На CrazyGames теж: rewarded має бути добровільною, а гра - працювати з AdBlock (там adError ->
+// На CrazyGames і Playgama теж: rewarded має бути добровільною, а гра - працювати з AdBlock (там adError ->
 // false заблокував би гру з другом назавжди).
 const beforeFriendOpen =
-    sdkTarget === "portal" || sdkTarget === "crazygames" ? undefined : () => watchRewardedAd("friend_game", sdk.showRewardedAd);
+    sdkTarget === "portal" || sdkTarget === "crazygames" || sdkTarget === "playgama" ? undefined : () => watchRewardedAd("friend_game", sdk.showRewardedAd);
 
 export default function App() {
     // Room-екран тут - локальний стан, а не next/navigation роутинг (якого в
@@ -124,12 +127,14 @@ export default function App() {
             void configureWalletStorage({ load: () => load<WalletState>("wallet"), save: (state) => saveData("wallet", state) });
             void configureCampaignStorage({ load: () => load<CampaignState>("campaign"), save: (state) => saveData("campaign", state) });
             void configureProfileStorage({ load: () => load<ProfileState>("profile"), save: (state) => saveData("profile", state) });
+            void configureSeriesStorage({ load: () => load<SeriesState>("series"), save: (state) => saveData("series", state) });
         }
         const unsubscribeAuth = sdk.onAuthChange?.(() => {
             void reloadDaily();
             void reloadWallet();
             void reloadCampaign();
             void reloadProfile();
+            void reloadSeries();
             void refreshPortalUser();
         });
 
@@ -149,18 +154,24 @@ export default function App() {
             });
         }
 
+        // «Пляжна серія»: усередині серії реклами між партіями немає (не рвемо серію) - вона
+        // показується після кінця серії (листівку зібрано / серця скінчились), перед наступною грою.
+        let seriesAdDue = false;
         // Початок партії: якщо настала черга - спершу реклама (геймплей стоїть), потім гра.
         const midgameDue = () =>
+            seriesAdDue ||
+            (!isSeriesRun() &&
             gamesSinceAd.current > 0 &&
             Date.now() - lastAdAt.current >= MIDGAME_INTERVAL_MS &&
             // Новачок: до цієї сесії не зіграв жодної партії (лічильник профілю включає й партії сесії).
-            getProfile().stats.games - sessionGames.current > 0;
+            getProfile().stats.games - sessionGames.current > 0);
         const startGameplay = () => {
             if (!midgameDue()) {
                 lifecycle.setGameplay(true);
                 return;
             }
             gamesSinceAd.current = 0;
+            seriesAdDue = false;
             lastAdAt.current = Date.now();
             void sdk.showMidgameAd().finally(() => {
                 if (getScreen() === "game") lifecycle.setGameplay(true);
@@ -175,6 +186,7 @@ export default function App() {
                 case "daily_started":
                 case "select_modifier":
                 case "campaign_level_started":
+                case "series_game_started":
                 case "game_restart":
                     // У меню вибір рівня/модифікатора - не гра; час гри рахується лише на полі.
                     if (getScreen() !== "game") break;
@@ -189,6 +201,9 @@ export default function App() {
                 case "open_menu":
                     lifecycle.setGameplay(false);
                     sdk.setGameContext?.({ screen: "menu", stats: getProfile().stats });
+                    break;
+                case "series_finished":
+                    seriesAdDue = true;
                     break;
                 case "game_finished":
                 case "online_game_finished": {
@@ -253,6 +268,7 @@ export default function App() {
         return (
             <>
                 <GlobalStyle />
+                <BeachScene />
                 <LegalNotice />
                 <Bridge origin={PORTAL_ORIGIN}>
                     <PlayRoomClient
@@ -270,6 +286,7 @@ export default function App() {
     return (
         <>
             <GlobalStyle />
+            <BeachScene />
             <LegalNotice />
             {/* Шестерня налаштувань - у шапці самої гри (TopBar). */}
             <Bridge origin={PORTAL_ORIGIN}>

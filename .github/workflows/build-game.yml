@@ -15,7 +15,7 @@ on:
         description: "gameBuilds document id (створює адмінка)"
         required: true
       target:
-        description: "portal | crazygames | poki | itch"
+        description: "portal | crazygames | poki | itch | playgama"
         required: false
         default: portal
 

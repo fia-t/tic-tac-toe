@@ -14,7 +14,7 @@ export const runtime = "nodejs";
 
 const WORKFLOW_FILE = "build-game.yml";
 // Мають збігатися з TARGETS у game/vite.config.ts (poki/itch поки не збираємо з адмінки).
-const TARGETS = ["portal", "crazygames"];
+const TARGETS = ["portal", "crazygames", "playgama"];
 const BUILD_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
 // verifyIdToken потребує лише projectId (публічні ключі Google тягне сам) -

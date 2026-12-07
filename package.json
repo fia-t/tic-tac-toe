@@ -12,6 +12,7 @@
     "game:build": "vite build --config game/vite.config.ts --mode portal",
     "game:build:crazygames": "vite build --config game/vite.config.ts --mode crazygames",
     "game:build:poki": "vite build --config game/vite.config.ts --mode poki",
+    "game:build:playgama": "vite build --config game/vite.config.ts --mode playgama",
     "game:build:itch": "vite build --config game/vite.config.ts --mode itch",
     "game:preview": "vite preview --config game/vite.config.ts --mode portal",
     "game:typecheck": "tsc -p game/tsconfig.json"

@@ -1,0 +1,257 @@
+"use client";
+import { useSyncExternalStore } from "react";
+import type { Difficulty } from "@game/lib/difficulty";
+import { setDifficultyOverride } from "@game/lib/difficulty";
+import type { Modifier } from "@game/lib/modifiers";
+import { setModifierOverride } from "@game/lib/modifiers";
+import { DailyMode, DailyTemplate, nextRunId, setDailyRun, getDailyRun } from "@game/lib/daily";
+import { trackEvent } from "@game/lib/firebase";
+import { DECKS, Postcard, PostcardDeck, deckOf, findPostcard } from "@game/lib/postcards";
+
+// «Пляжна серія»: 9 суперників поспіль, кожна перемога відкриває одну клітинку прихованої
+// листівки 3×3. 3 серця на листівку: поразка забирає серце, нічия - ні (суперника переграють).
+// Серця скінчились - рятівне вікно: продовжити за рекламу чи монети, або почати листівку заново.
+// Кожен суперник - з іншим модифікатором (а частина партій - на полі 5×5), складність зростає
+// від листівки до листівки. Партія грається тим самим механізмом "run", що й кампанія.
+
+export const SERIES_STEPS = 9;
+export const SERIES_HEARTS = 3;
+// Ціна продовження (3 серця) за монети - якщо реклами немає чи гравець її не хоче.
+export const SERIES_CONTINUE_PRICE = 100;
+// Нагорода за зібрану листівку (крім монет за кожну партію).
+export const SERIES_CARD_COINS = 100;
+
+export type SeriesState = {
+    // Номер листівки (0, 1, 2...) - скільки листівок уже зібрано.
+    card: number;
+    // Малюнок кожної листівки за номером (id з lib/postcards.ts). Старий прогрес без нього -
+    // листівки пляжної колоди по колу (як було до святкової колоди).
+    cards?: string[];
+    // Скільки клітинок поточної листівки відкрито (= скільки суперників переможено).
+    opened: number;
+    hearts: number;
+};
+
+type Step = { mode: DailyMode; modifier: Modifier | null };
+
+// Кожна нова партія - новий модифікатор (і поле, якому він пасує).
+const STEPS: Step[] = [
+    { mode: "traditional", modifier: null },
+    { mode: "traditional", modifier: "vanish" },
+    { mode: "five", modifier: "gravity" },
+    { mode: "traditional", modifier: "timer" },
+    { mode: "five", modifier: "stones" },
+    { mode: "traditional", modifier: "misere" },
+    { mode: "five", modifier: "mole" },
+    { mode: "five", modifier: "timer" },
+    { mode: "five", modifier: null },
+];
+
+// Скільки перших суперників листівки - "Легкі", решта - "Середні". Перша листівка майже вся легка
+// (так грає більшість), далі середніх більшає. "Майстра" в серії немає: 3×3 він непереможний.
+const easyCount = (card: number): number => Math.max(2, 7 - 2 * card);
+
+export const seriesStep = (card: number, index: number): DailyTemplate => {
+    const step = STEPS[Math.min(index, STEPS.length - 1)];
+    const difficulty: Difficulty = index < easyCount(card) ? "easy" : "medium";
+    return {
+        id: `series-${index + 1}`,
+        mode: step.mode,
+        difficulty,
+        goal: "win",
+        par: 99,
+        modifier: step.modifier ?? undefined,
+    };
+};
+
+const legacyPostcard = (card: number): Postcard => DECKS.beach[card % DECKS.beach.length];
+
+export const postcardOf = (card: number, s: SeriesState = state): Postcard => {
+    const id = s.cards?.[card];
+    return (id && findPostcard(id)) || legacyPostcard(card);
+};
+
+// Порядок відкриття клітинок - свій для кожної листівки (стабільний, без збереження).
+export const revealOrder = (card: number): number[] => {
+    const order = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+    let seed = (card + 1) * 2654435761;
+    for (let i = order.length - 1; i > 0; i--) {
+        seed = (seed * 1103515245 + 12345) >>> 0;
+        const j = seed % (i + 1);
+        [order[i], order[j]] = [order[j], order[i]];
+    }
+    return order;
+};
+
+// --- збереження: localStorage, на порталі й агрегаторах - сховище SDK (configureSeriesStorage) ---
+
+export type SeriesStorage = { load: () => Promise<unknown>; save: (state: SeriesState) => Promise<void> };
+
+const STORAGE_KEY = "ttt-series";
+const localBackend: SeriesStorage = {
+    load: async () => {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            return raw ? JSON.parse(raw) : null;
+        } catch {
+            return null;
+        }
+    },
+    save: async (value) => {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
+        } catch {
+            // Сховище недоступне - прогрес живе до перезавантаження.
+        }
+    },
+};
+
+const START: SeriesState = { card: 0, opened: 0, hearts: SERIES_HEARTS };
+
+const sanitize = (raw: unknown): SeriesState => {
+    const r = raw && typeof raw === "object" ? (raw as Partial<SeriesState>) : {};
+    const int = (v: unknown, min: number, max: number, fallback: number) =>
+        typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.floor(v))) : fallback;
+    return {
+        card: int(r.card, 0, 10_000, 0),
+        opened: int(r.opened, 0, SERIES_STEPS - 1, 0),
+        hearts: int(r.hearts, 0, SERIES_HEARTS, SERIES_HEARTS),
+        cards: Array.isArray(r.cards) ? r.cards.map((id) => (typeof id === "string" ? id : "")) : undefined,
+    };
+};
+
+let backend: SeriesStorage = localBackend;
+let state: SeriesState = START;
+const listeners = new Set<() => void>();
+const notify = () => listeners.forEach((listener) => listener());
+
+const reload = async () => {
+    state = sanitize(await backend.load());
+    notify();
+    pickCurrentPostcard();
+};
+
+// --- яка колода зараз (святкова - поки йде івентова тема з оформленням "winter") ---
+
+let season: PostcardDeck = "beach";
+
+// Малюнок для листівки, яку гравець ще не почав відкривати: наступний за колом у колоді сезону.
+// Почату листівку (відкрита хоч одна клітинка) не міняємо - її дозбирують, навіть коли івент скінчився.
+const pickCurrentPostcard = () => {
+    if (state.opened > 0) return;
+    const deck = DECKS[season];
+    const chosen = state.cards?.[state.card];
+    if (chosen && deckOf(chosen) === season) return;
+    const used = Array.from({ length: state.card }, (_, i) => postcardOf(i)).filter((card) => deckOf(card.id) === season).length;
+    const cards = Array.from({ length: state.card + 1 }, (_, i) => postcardOf(i).id);
+    cards[state.card] = deck[used % deck.length].id;
+    commit({ ...state, cards });
+};
+
+export const setSeriesSeason = (deck: PostcardDeck): void => {
+    if (deck === season) return;
+    season = deck;
+    pickCurrentPostcard();
+    seasonListeners.forEach((listener) => listener());
+};
+
+const seasonListeners = new Set<() => void>();
+export const getSeriesSeason = (): PostcardDeck => season;
+// Сезон серії (для назви: «Святкова серія» на зимовий івент).
+export const useSeriesSeason = (): PostcardDeck =>
+    useSyncExternalStore(
+        (listener) => {
+            seasonListeners.add(listener);
+            return () => {
+                seasonListeners.delete(listener);
+            };
+        },
+        getSeriesSeason,
+        () => "beach"
+    );
+
+// Ключ назви серії за сезоном.
+export const seriesTitleKey = (deck: PostcardDeck = season): "seriesTitle" | "seriesTitleXmas" => (deck === "xmas" ? "seriesTitleXmas" : "seriesTitle");
+
+if (typeof window !== "undefined") void reload();
+
+export const configureSeriesStorage = (storage: SeriesStorage): Promise<void> => {
+    backend = storage;
+    return reload();
+};
+export const reloadSeries = (): Promise<void> => reload();
+
+const commit = (next: SeriesState) => {
+    state = next;
+    notify();
+    void backend.save(state);
+};
+
+export const getSeries = (): SeriesState => state;
+export const useSeries = (): SeriesState =>
+    useSyncExternalStore(
+        (listener) => {
+            listeners.add(listener);
+            return () => {
+                listeners.delete(listener);
+            };
+        },
+        getSeries,
+        () => START
+    );
+
+// --- зміни прогресу (викликає картка результату серії) ---
+
+export type SeriesOutcome =
+    | { kind: "win"; cell: number; complete: false }
+    | { kind: "win"; cell: number; complete: true; card: number }
+    | { kind: "draw" }
+    | { kind: "lose"; hearts: number };
+
+export const recordSeriesGame = (result: "win" | "draw" | "lose"): SeriesOutcome => {
+    if (result === "draw") return { kind: "draw" };
+    if (result === "lose") {
+        const hearts = Math.max(0, state.hearts - 1);
+        commit({ ...state, hearts });
+        return { kind: "lose", hearts };
+    }
+    const cell = revealOrder(state.card)[state.opened];
+    const opened = state.opened + 1;
+    if (opened >= SERIES_STEPS) {
+        const card = state.card;
+        const cards = Array.from({ length: card + 1 }, (_, i) => postcardOf(i).id);
+        commit({ card: card + 1, opened: 0, hearts: SERIES_HEARTS, cards });
+        pickCurrentPostcard();
+        return { kind: "win", cell, complete: true, card };
+    }
+    commit({ ...state, opened });
+    return { kind: "win", cell, complete: false };
+};
+
+// Продовжити з повними серцями (за рекламу чи монети).
+export const refillHearts = (): void => commit({ ...state, hearts: SERIES_HEARTS });
+
+// Почати поточну листівку заново (відкриті клітинки ховаються).
+export const restartCard = (): void => commit({ ...state, opened: 0, hearts: SERIES_HEARTS });
+
+// --- запуск партії серії ---
+
+// Хто вміє перейти на поле (TicTacToe: goToGame) - реєструє його тут, щоб партію серії можна було
+// почати з будь-якого місця (головна, картка результату, кнопка "Заново" над полем).
+let starter: ((mode: DailyMode) => void) | null = null;
+export const setSeriesStarter = (fn: ((mode: DailyMode) => void) | null): void => {
+    starter = fn;
+};
+
+export const isSeriesRun = (): boolean => getDailyRun()?.kind === "series";
+
+export const startSeriesGame = (onStart: ((mode: DailyMode) => void) | null = starter): void => {
+    if (!onStart) return;
+    const s = getSeries();
+    const template = seriesStep(s.card, s.opened);
+    setDifficultyOverride(template.difficulty);
+    setModifierOverride(template.modifier ?? null);
+    setDailyRun({ kind: "series", id: nextRunId(), template, day: 0, level: s.opened, finished: false });
+    trackEvent("series_game_started", { card: s.card, step: s.opened + 1, mode: template.mode, modifier: template.modifier ?? "none" });
+    onStart(template.mode);
+};

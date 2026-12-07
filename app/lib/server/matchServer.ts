@@ -30,7 +30,7 @@ export const getMatchAdmin = () => {
 const ALLOWED_ORIGINS: RegExp[] = [
     /^https:\/\/([a-z0-9-]+\.)*quartsoft\.com$/,
     /^https:\/\/tic-tac-toe[a-z0-9-]*\.vercel\.app$/,
-    /^https:\/\/([a-z0-9-]+\.)*(crazygames\.com|poki\.com|poki-gdn\.com|itch\.zone|itch\.io)$/,
+    /^https:\/\/([a-z0-9-]+\.)*(crazygames\.com|poki\.com|poki-gdn\.com|itch\.zone|itch\.io|playgama\.com|playgama\.net)$/,
     /^http:\/\/localhost(:\d+)?$/,
 ];
 

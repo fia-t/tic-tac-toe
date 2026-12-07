@@ -16,6 +16,7 @@ import { useT } from "@game/lib/i18n";
 import { isEmbed } from "@game/lib/embed";
 import { trackEvent } from "@game/lib/firebase";
 import { EmbedResult } from "@game/components/EmbedResult";
+import { BEACH_FX } from "@game/lib/celebrate";
 
 // Вікно після партії проти ШІ (як у прототипі): режим і результат по центру, нагороди -
 // іконки з числами (не кнопки), далі "Ще раз" і "До меню". Клік поза вікном лише ховає його.
@@ -439,6 +440,15 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
     const t = useT();
     const double = useWinDouble(result, summary);
     const streak = useProfile().stats.currentStreak;
+    // Білд CrazyGames: вікно з'являється не одразу - спершу видно фінальну позицію, пульс
+    // переможної лінії й конфеті (інакше вікно миттєво закривало поле).
+    const [shown, setShown] = useState(!BEACH_FX);
+    useEffect(() => {
+        if (shown) return;
+        const timer = setTimeout(() => setShown(true), result === "win" ? 1400 : 1000);
+        return () => clearTimeout(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- затримка лише при появі вікна
+    }, []);
     if (botStreak && result === "win") {
         // Бонус уже нараховано (profile.ts) і він є в монетах партії; тут - лише пояснення й наступна ціль.
         const bonus = streakBonus(streak);
@@ -447,6 +457,7 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
     if (botStreak && result === "lose") restartLabel = t("rematchButton");
     // Гра з новини (iframe): без нагород і "До меню", для хелловінського скіна - анімація.
     if (isEmbed()) return <EmbedResult result={result} onClose={onClose} onRestart={onRestart} />;
+    if (!shown) return null;
     // Яку дію обрали після партії - видно, де гравці зупиняються (меню / закрили) чи грають далі.
     const act = (action: "restart" | "secondary" | "menu" | "close", run: () => void) => () => {
         trackEvent("result_action", { action, result });

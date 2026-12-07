@@ -4,7 +4,7 @@ import styled, { keyframes } from "styled-components";
 import { User } from "firebase/auth";
 import { Timestamp } from "firebase/firestore";
 import { ErrorText } from "@game/components/onlineStyles";
-import { GameBuild, GameBuildStatus, GameBuildTarget, requestGameBuild, subscribeToGameBuilds } from "@/app/lib/gameBuilds";
+import { GAME_BUILD_TARGETS, GameBuild, GameBuildStatus, GameBuildTarget, requestGameBuild, subscribeToGameBuilds } from "@/app/lib/gameBuilds";
 import { Section, SectionTitle, EmptyState, TableWrap, Table, Th, Td } from "@/app/admin/adminStyles";
 
 const STATUS_LABEL: Record<GameBuildStatus, string> = {
@@ -17,9 +17,14 @@ const STATUS_LABEL: Record<GameBuildStatus, string> = {
 const TARGET_LABEL: Record<GameBuildTarget, string> = {
     portal: "Портал",
     crazygames: "CrazyGames",
+    playgama: "Playgama",
 };
 
-const targetOf = (b: GameBuild): GameBuildTarget => (b.target === "crazygames" ? "crazygames" : "portal");
+// Агрегатори: окремий ZIP для їхнього кабінету розробника, гру на сайті й порталі не змінює.
+const AGGREGATOR_TARGETS = ["crazygames", "playgama"] as const;
+
+const targetOf = (b: GameBuild): GameBuildTarget =>
+    (GAME_BUILD_TARGETS as readonly string[]).includes(b.target ?? "") ? (b.target as GameBuildTarget) : "portal";
 
 const formatDate = (ts?: Timestamp | null): string => (ts ? ts.toDate().toLocaleString("uk-UA") : "—");
 
@@ -128,7 +133,10 @@ export const GameBuildSection: React.FC<{ user: User }> = ({ user }) => {
 
     const latest = builds?.[0];
     const lastSuccess = builds?.find((b) => b.status === "success" && targetOf(b) === "portal");
-    const lastCrazy = builds?.find((b) => b.status === "success" && targetOf(b) === "crazygames");
+    const lastAggregator = AGGREGATOR_TARGETS.map((target) => ({
+        target,
+        build: builds?.find((b) => b.status === "success" && targetOf(b) === target),
+    }));
     const inProgress = latest && (latest.status === "queued" || latest.status === "building") ? latest : null;
 
     const handleBuild = async (target: GameBuildTarget) => {
@@ -152,18 +160,18 @@ export const GameBuildSection: React.FC<{ user: User }> = ({ user }) => {
                         <Description>
                             Гравці отримують гру такою, якою її зібрано. Після змін у коді гри (запушених у main)
                             зберіть гру знову: оновиться версія за посиланням «Відкрити гру», і буде готовий новий
-                            ZIP для завантаження на портал. Білд для CrazyGames - окремий (інший SDK): це лише ZIP
-                            для їхнього кабінету розробника, гру на сайті й порталі він не змінює.
+                            ZIP для завантаження на портал. Білди для CrazyGames і Playgama - окремі (інший SDK): це лише
+                            ZIP для їхніх кабінетів розробника, гру на сайті й порталі вони не змінюють.
                         </Description>
                     </div>
                     <Buttons>
-                        {(["portal", "crazygames"] as const).map((target) => (
+                        {GAME_BUILD_TARGETS.map((target) => (
                             <BuildButton key={target} type="button" onClick={() => handleBuild(target)} disabled={requesting || Boolean(inProgress)}>
                                 {inProgress || requesting
                                     ? "Збирається…"
                                     : target === "portal"
                                       ? "Зібрати гру"
-                                      : "Зібрати для CrazyGames"}
+                                      : `Зібрати для ${TARGET_LABEL[target]}`}
                             </BuildButton>
                         ))}
                     </Buttons>
@@ -216,18 +224,20 @@ export const GameBuildSection: React.FC<{ user: User }> = ({ user }) => {
                     builds !== null && !inProgress && <InfoRow><Muted>Гру ще жодного разу не зібрано.</Muted></InfoRow>
                 )}
 
-                {lastCrazy && (
-                    <InfoRow>
-                        <span>
-                            CrazyGames: зібрано <b>{formatDate(lastCrazy.finishedAt)}</b>{" "}
-                            <Muted>· код {shortCommit(lastCrazy.commit)}</Muted>
-                        </span>
-                        {lastCrazy.zipUrl && (
-                            <ActionLink href={lastCrazy.zipUrl}>
-                                Завантажити ZIP для CrazyGames ({formatSize(lastCrazy.zipSizeBytes)})
-                            </ActionLink>
-                        )}
-                    </InfoRow>
+                {lastAggregator.map(({ target, build }) =>
+                    build ? (
+                        <InfoRow key={target}>
+                            <span>
+                                {TARGET_LABEL[target]}: зібрано <b>{formatDate(build.finishedAt)}</b>{" "}
+                                <Muted>· код {shortCommit(build.commit)}</Muted>
+                            </span>
+                            {build.zipUrl && (
+                                <ActionLink href={build.zipUrl}>
+                                    Завантажити ZIP для {TARGET_LABEL[target]} ({formatSize(build.zipSizeBytes)})
+                                </ActionLink>
+                            )}
+                        </InfoRow>
+                    ) : null
                 )}
 
                 {error && <ErrorText>{error}</ErrorText>}

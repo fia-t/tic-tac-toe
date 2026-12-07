@@ -1,6 +1,6 @@
 "use client";
 import { useSyncExternalStore } from "react";
-import { arrayUnion, doc, getDoc, serverTimestamp, setDoc, type Timestamp } from "firebase/firestore";
+import { arrayUnion, doc, getDoc, increment, serverTimestamp, setDoc, type Timestamp } from "firebase/firestore";
 import { addGameEventListener, getFirebaseDb, isFirebaseConfigured, isLocalDev } from "@game/lib/firebase";
 import { ensureAnonymousUser } from "@game/lib/onlineGame";
 import { currentGameSource, type GameSource } from "@game/lib/gameLog";
@@ -9,6 +9,7 @@ import { getWallet } from "@game/lib/wallet";
 import { getCampaign, totalStars } from "@game/lib/campaign";
 import { currentStreak, getDailyState } from "@game/lib/daily";
 import { getMyRating } from "@game/lib/matchmaking";
+import { getDifficulty, type Difficulty } from "@game/lib/difficulty";
 
 // Картка гравця для адмінки (розділ "Гравці"): хто, де грав, коли востаннє й прогрес.
 // Прогрес гравця живе в браузері або в хмарі порталу - сюди гра лише дублює короткий
@@ -37,6 +38,9 @@ export type PlayerRecord = {
     dailyStreak: number;
     rating: number;
     ratedPlayed: boolean;
+    // Рівні ШІ, на яких грав (офлайн, кампанія, виклик дня): скільки партій на кожному й останній.
+    difficulties?: Partial<Record<Difficulty, number>>;
+    lastDifficulty?: Difficulty;
 };
 
 // Звідки відкрито гру: у iframe (портал, агрегатор) - домен батьківської сторінки, інакше "direct".
@@ -62,6 +66,9 @@ let fallbackName = "";
 let portalUser: (() => Promise<{ id: string; name: string } | null>) | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let started = false;
+// Партії проти ШІ з останнього запису - додаються лічильниками (increment), щоб не губити їх.
+let pendingDifficulties: Partial<Record<Difficulty, number>> = {};
+let lastDifficulty: Difficulty | null = null;
 
 // Ім'я, коли гравець свого не задав, - наше випадкове "цікаве" ім'я з табло рахунку.
 export const setPlayerFallbackName = (name: string | null): void => {
@@ -97,6 +104,8 @@ const subscribePortalName = (listener: () => void) => {
 export const usePortalUserName = (): string | null => useSyncExternalStore(subscribePortalName, () => portalName, () => null);
 
 const save = async () => {
+    const counted = pendingDifficulties;
+    pendingDifficulties = {};
     try {
         const uid = await ensureAnonymousUser();
         const ref = doc(getFirebaseDb(), COLLECTION, uid);
@@ -105,6 +114,7 @@ const save = async () => {
         const profile = getProfile();
         const rating = getMyRating();
         const s = profile.stats;
+        const difficulties = Object.fromEntries(Object.entries(counted).map(([key, n]) => [key, increment(n ?? 0)]));
         await setDoc(
             ref,
             {
@@ -126,11 +136,14 @@ const save = async () => {
                 dailyStreak: currentStreak(getDailyState()),
                 rating: rating.rating,
                 ratedPlayed: rating.played,
+                ...(Object.keys(difficulties).length ? { difficulties } : {}),
+                ...(lastDifficulty ? { lastDifficulty } : {}),
             },
             { merge: true }
         );
     } catch {
-        // Картка для адмінки - не критична для гри.
+        // Картка для адмінки - не критична для гри. Незаписані партії спробуємо додати наступного разу.
+        for (const [key, n] of Object.entries(counted) as [Difficulty, number][]) pendingDifficulties[key] = (pendingDifficulties[key] ?? 0) + n;
     }
 };
 
@@ -145,6 +158,11 @@ export const startPlayerTracking = (): void => {
     started = true;
     schedule(3000);
     addGameEventListener((name) => {
+        if (name === "game_finished") {
+            const difficulty = getDifficulty();
+            pendingDifficulties[difficulty] = (pendingDifficulties[difficulty] ?? 0) + 1;
+            lastDifficulty = difficulty;
+        }
         if (name === "game_finished" || name === "online_game_finished" || name === "daily_finished" || name === "campaign_level_finished") schedule();
     });
 };

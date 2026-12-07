@@ -1,6 +1,7 @@
 "use client";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import styled, { keyframes } from "styled-components";
+import { BEACH_FX, splash } from "@game/lib/celebrate";
 
 // Кожна фішка отримує свій власний "почерк" - трохи інший кут падіння,
 // горизонтальний зсув і кут спокою, - щоб розстановка не виглядала штамповано.
@@ -154,9 +155,19 @@ export const GamePiece: React.FC<GamePieceProps> = ({ src, alt = "marker", class
         rotStart: randRange(-12, 12),
         rotRest: randRange(-7, 7),
     }));
+    // Білд CrazyGames: у момент удару об поле (28% з 680 мс) - бризки піску з-під фішки.
+    const ref = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (!BEACH_FX) return;
+        const timer = setTimeout(() => {
+            const rect = ref.current?.getBoundingClientRect();
+            if (rect && rect.width > 0) splash(rect.left + rect.width / 2, rect.top + rect.height / 2, rect.width);
+        }, 190);
+        return () => clearTimeout(timer);
+    }, []);
 
     return (
-        <PieceWrapper className={className} $tx={random.tx} $rotStart={random.rotStart} $rotRest={random.rotRest} $winning={winning} style={fading ? { opacity: 0.4, filter: "grayscale(0.5)" } : undefined}>
+        <PieceWrapper ref={ref} className={className} $tx={random.tx} $rotStart={random.rotStart} $rotRest={random.rotRest} $winning={winning} style={fading ? { opacity: 0.4, filter: "grayscale(0.5)" } : undefined}>
             <PieceRipple />
             <PieceImg src={src} alt={alt} draggable={false} />
         </PieceWrapper>

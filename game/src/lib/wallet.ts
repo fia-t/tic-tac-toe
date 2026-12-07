@@ -140,6 +140,15 @@ export const earnCoins = (amount: number): void => {
     earnListeners.forEach((listener) => listener());
 };
 
+// Витратити монети (напр. продовження «Пляжної серії»). false - не вистачає.
+export const spendCoins = (amount: number, reason: string): boolean => {
+    if (amount <= 0) return true;
+    if (state.coins < amount) return false;
+    commit({ ...state, coins: state.coins - amount });
+    trackEvent("coins_spent", { amount, reason });
+    return true;
+};
+
 export const buySkin = (id: string, price: number): boolean => {
     if (state.owned.includes(id)) return true;
     if (state.coins < price) return false;

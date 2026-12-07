@@ -45,13 +45,17 @@ import { getEmbed, isHalloweenEmbed, isEmbed } from "@game/lib/embed";
 import { Difficulty, getDifficulty, hasStoredDifficulty, setDifficulty, shouldBlunder, useDifficulty } from "@game/lib/difficulty";
 import { DailyChallenge } from "@game/components/DailyChallenge";
 import { EMPTY_HISTORY, ModHistory, TurnResult, fadingCells, playTurn, randomLegalCell } from "@game/components/modEngine";
-import { TIMER_SECONDS, effectiveModifier, useModifierChoice } from "@game/lib/modifiers";
+import { MODIFIERS_BY_MODE, TIMER_SECONDS, effectiveModifier, setModifier, useModifierChoice } from "@game/lib/modifiers";
+import { BEACH_FX } from "@game/lib/celebrate";
+import { showToast } from "@game/lib/ui";
 import { useMoveTimer } from "@game/components/MoveTimer";
 import { useDailyRun } from "@game/lib/daily";
 import { pickMasterMove3, randomFreeCell } from "@game/components/aiLevels";
 import { playSound } from "@game/lib/sound";
 import { CoinToss, useBotCoinToss } from "@game/components/CoinToss";
 import { setThemeFx } from "@game/lib/themeFx";
+import { SeriesResults } from "@game/components/SeriesPlay";
+import { setSeriesSeason, setSeriesStarter, startSeriesGame } from "@game/lib/series";
 
 const makeComputerMove = (board: Grid3, playerMarker: string, aiMarker: string, difficulty: Difficulty): [number, number] => {
     // Легкий: інколи просто випадковий хід. Майстер: мінімакс (непереможний).
@@ -371,7 +375,11 @@ export const TicTacToe = ({ onRoomReady, onBeforeFriendOpen, onReady, getShareLi
         const show = async (themes: Theme[], isFresh: boolean) => {
             // Івентовий скін - одразу обраний у всіх іграх; після кінця івенту - "Класика".
             // Спершу він: від нього залежить, який скін обрано зараз.
-            setEventSkins(eventSkinsOf(themes));
+            const events = eventSkinsOf(themes);
+            setEventSkins(events);
+            // «Пляжна серія»: поки йде зимовий івент - нові листівки зі святкової колоди.
+            const liveEvent = events.live && themes.find((item) => item.id === events.live?.id);
+            setSeriesSeason(liveEvent && liveEvent.fx === "winter" ? "xmas" : "beach");
             const skinId = embed?.skinId ?? getEquippedSkinId(getWallet());
             const skin = themes.find((item) => item.id === skinId);
             await preloadThemeImages([skin ?? CLASSIC_THEME]);
@@ -592,6 +600,30 @@ export const TicTacToe = ({ onRoomReady, onBeforeFriendOpen, onReady, getShareLi
         setGameMode(mode);
     };
 
+    // Білд CrazyGames: після класичної партії вікно результату пропонує "родзинку" - випадкові
+    // нові правила (зникаючі фішки, піддавки, таймер), а з ними - велике поле 5×5.
+    const twistOffer =
+        BEACH_FX && !dailyActive
+            ? modifier3 === null
+                ? {
+                      label: t("tryTwist"),
+                      onClick: () => {
+                          const options = MODIFIERS_BY_MODE.traditional;
+                          const next = options[Math.floor(Math.random() * options.length)];
+                          trackEvent("try_twist", { modifier: next });
+                          setModifier(next);
+                          showToast(`${t(`modifier_${next}`)}: ${t(`modifierDesc_${next}`)}`);
+                      },
+                  }
+                : {
+                      label: t("tryBigBoard"),
+                      onClick: () => {
+                          trackEvent("try_twist", { mode: "five" });
+                          handleSetGameMode("five");
+                      },
+                  }
+            : undefined;
+
     const goToGame = (mode: "traditional" | "difficult" | "five") => {
         handleSetGameMode(mode);
         setScreen("game");
@@ -601,6 +633,26 @@ export const TicTacToe = ({ onRoomReady, onBeforeFriendOpen, onReady, getShareLi
         endDailyRun();
         setScreen("home");
     };
+
+    // «Пляжна серія» запускається з будь-якого місця (головна, результат, "Заново" над полем) -
+    // через goToGame цього компонента.
+    const goToGameRef = useRef(goToGame);
+    goToGameRef.current = goToGame;
+    useEffect(() => {
+        if (embed) return;
+        setSeriesStarter((mode) => goToGameRef.current(mode));
+        return () => setSeriesStarter(null);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- режим вбудовування не змінюється
+    }, []);
+    // Гра відкривається одразу партією серії (з того суперника, на якому гравець зупинився).
+    // Не в новині. Чекаємо тем: інакше старт серії скинув би дошку ще до завантаження.
+    const seriesAutoStarted = useRef(false);
+    useEffect(() => {
+        if (embed || !themeReady || seriesAutoStarted.current) return;
+        seriesAutoStarted.current = true;
+        if (screen === "game" && !dailyActive) startSeriesGame((mode) => goToGameRef.current(mode));
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- один раз після завантаження
+    }, [themeReady]);
 
     const navigate = (item: NavItem) => {
         trackEvent("nav_open", { screen: item, via: "bottom_nav" });
@@ -699,6 +751,7 @@ export const TicTacToe = ({ onRoomReady, onBeforeFriendOpen, onReady, getShareLi
                         onClose={() => setShowResultPopup(false)}
                         onRestart={restartGame}
                         onMenu={goToMenu}
+                        secondary={twistOffer}
                         botStreak
                     />
                 )}
@@ -802,6 +855,7 @@ export const TicTacToe = ({ onRoomReady, onBeforeFriendOpen, onReady, getShareLi
             {screen !== "game" && <BottomNav current={screen} onNavigate={navigate} />}
             <DailyChallenge onStart={goToGame} getShareLink={getShareLink} onMenu={goToMenu} />
             <CampaignResults onStart={goToGame} onMenu={goToMenu} themes={availableThemes} />
+            <SeriesResults onStart={goToGame} onMenu={goToMenu} />
             <ProfilePanels />
             {giftOpen && <DailyGift onRewardedAd={onRewardedAd} onClose={() => setGiftOpen(false)} />}
             <MatchInvite hidden={onGameScreen} />

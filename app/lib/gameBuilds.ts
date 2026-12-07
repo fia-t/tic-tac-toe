@@ -17,7 +17,7 @@ import { getFirebaseDb } from "@game/lib/firebase";
 // queued (створює адмінка) -> building -> success | failed (пише GitHub Actions,
 // game/scripts/build-publish.mjs).
 // Ціль білду = --mode у game/vite.config.ts. Лише portal публікується як /game/ на сайті.
-export const GAME_BUILD_TARGETS = ["portal", "crazygames"] as const;
+export const GAME_BUILD_TARGETS = ["portal", "crazygames", "playgama"] as const;
 export type GameBuildTarget = (typeof GAME_BUILD_TARGETS)[number];
 
 export type GameBuildStatus = "queued" | "building" | "success" | "failed";

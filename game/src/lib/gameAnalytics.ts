@@ -45,7 +45,7 @@ const DESIGN_KEYS = [
 // Числовий параметр, що йде як value design-події.
 const VALUE_KEYS = ["moves", "stars", "waited", "price", "day", "step", "streak"];
 
-const SOURCES = ["site", "embed", "portal", "crazygames", "poki", "itch"];
+const SOURCES = ["site", "embed", "portal", "crazygames", "poki", "itch", "playgama"];
 
 const part = (value: unknown): string =>
     String(value).replace(/[^A-Za-z0-9 \-_.()!?]/g, "_").slice(0, 64) || "none";

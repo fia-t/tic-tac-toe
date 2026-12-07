@@ -5,12 +5,12 @@
 ```
 game/
   index.html            шаблон (тег SDK агрегатора підставляється під час білду)
-  vite.config.ts        ціль білду = --mode portal|crazygames|poki|itch
+  vite.config.ts        ціль білду = --mode portal|crazygames|poki|itch|playgama
   src/main.tsx, App.tsx точка входу standalone-білду
   src/components/       ігровий UI (3×3, Ultimate, 5×5, гра з другом, стилі)
   src/lib/              firebase, теми, імена, онлайн-кімнати, лог партій, assetUrl
   src/portal/           PortalGameBridge (postMessage з порталом Playwire) + PORTAL_ORIGIN
-  src/sdk/              адаптери CrazyGames / Poki / none
+  src/sdk/              адаптери CrazyGames / Playgama / Poki / none
   scripts/build-publish.mjs  CI: ZIP + завантаження в Firebase Storage
 ```
 
@@ -26,7 +26,7 @@ alias `@game/*` -> `game/src/*`. Ігровий код **не** імпортує
 ```bash
 npm run game:dev            # локальна розробка гри, http://localhost:5173
 npm run game:build          # -> game/dist/portal/  (ZIP-ціль для порталу)
-npm run game:build:crazygames | game:build:poki | game:build:itch
+npm run game:build:crazygames | game:build:playgama | game:build:poki | game:build:itch
 npm run game:preview        # віддати зібраний game/dist/portal
 npm run game:typecheck
 ```
@@ -75,6 +75,14 @@ npm run game:typecheck
   (без фолбеку на сайт - зовнішні посилання заборонені), звук глушиться на рекламі й при
   `settings.muteAudio`. Білд: адмінка -> «Зібрати для CrazyGames» (лише ZIP, `/game/` на сайті
   лишається білдом порталу) або `npm run game:build:crazygames`.
+- **`playgama.ts`** - Playgama Bridge SDK (`window.bridge`, https://wiki.playgama.com/playgama/bridge-sdk/api).
+  Скрипт `bridge.playgama.com/v2/stable/playgama-bridge.js` першим у `<head>`, `playgama-bridge-config.json`
+  (placement-и `new_game`, `reward`) кладе у білд `vite.config.ts`. `main.tsx` рендерить гру лише після
+  `bridge.initialize()`; мова - `platform.language`; прогрес - `storage` (daily/wallet/campaign/profile одним
+  `get` на старті); звук глушиться на `AUDIO_STATE_CHANGED`/`PAUSE_STATE_CHANGED`; `game_ready` - у loadingStop;
+  interstitial без власного 3-хв інтервалу (частоту тримає Bridge); rewarded - лише при `isRewardedSupported`.
+  Інвайт друга - сторінка гри на Playgama (`document.referrer`) з `?payload=room-<ID>`. Білд: адмінка ->
+  «Зібрати для Playgama» (лише ZIP) або `npm run game:build:playgama`.
 - **`poki.ts`** - `window.PokiSDK`. https://sdk.poki.com/html5
 - **`qsplay.ts`** - портал play.quartsoft.com, QSPlay SDK (`https://sdk.quartsoft.com/v1/sdk.js`).
   https://docs-dev.quartsoft.com/sdk/intro. Обовʼязкові loading/gameplay-виклики йдуть через

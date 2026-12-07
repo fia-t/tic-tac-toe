@@ -33,7 +33,7 @@ const MODE_LABEL: Record<string, string> = {
 };
 
 // "unknown" - записи до появи поля source (сайт чи портал - невідомо).
-type SourceFilter = "all" | "site" | "embed" | "portal" | "crazygames" | "poki" | "itch" | "unknown";
+type SourceFilter = "all" | "site" | "embed" | "portal" | "crazygames" | "poki" | "itch" | "playgama" | "unknown";
 
 const SOURCE_LABEL: Record<Exclude<SourceFilter, "all">, string> = {
     site: "Сайт",
@@ -42,6 +42,7 @@ const SOURCE_LABEL: Record<Exclude<SourceFilter, "all">, string> = {
     crazygames: "CrazyGames",
     poki: "Poki",
     itch: "itch.io",
+    playgama: "Playgama",
     unknown: "Не вказано",
 };
 

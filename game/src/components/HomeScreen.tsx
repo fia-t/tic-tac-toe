@@ -6,6 +6,7 @@ import { winterFrost, winterIcicles } from "@game/components/themeFxStyles";
 import { GameButton } from "@game/components/GameButton";
 import { DiffButton, DiffGroup, ModIcon, ModifierSelect } from "@game/components/GameOptions";
 import { FriendGameModal } from "@game/components/FriendGameModal";
+import { SeriesHomeCard } from "@game/components/SeriesPlay";
 import { Star, startDailyChallenge } from "@game/components/DailyChallenge";
 import { Flame } from "@game/components/TopBar";
 import { InlineBanner, SideBanners, type SideBannerLayout } from "@game/components/AdBanner";
@@ -865,7 +866,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ name, initialMode, onPla
     );
 
     const botTab = (
-        <BotCard aria-label={t("homeQuick")}>
+        <BotCard aria-labelledby="home-quick">
+            <h2 id="home-quick" style={{ margin: 0 }}>
+                {t("homeQuick")}
+            </h2>
             {modePicker("home-board", mode, setMode)}
             <OptRow>
             <OptGroup>
@@ -896,13 +900,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ name, initialMode, onPla
             </OptGroup>
             {modSelect("home-mod", activeModifier, MODIFIERS_BY_MODE[mode], pickModifier, "right", modInfo(activeModifier))}
             </OptRow>
-            <GameButton tone="primary" size="lg" block attract onClick={() => play(mode)}>
+            {/* Головна дія вкладки - серія вище; вільна гра - друга кнопка. */}
+            <GameButton size="lg" block onClick={() => play(mode)}>
                 {t("homePlay")}
             </GameButton>
         </BotCard>
     );
     const botContent = (
         <>
+            <SeriesHomeCard onPlay={onPlay} />
             {botTab}
             <InlineBanner id="ad-bot" />
         </>

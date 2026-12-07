@@ -1,7 +1,7 @@
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "node:path";
-import { rmSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const gameDir = path.dirname(fileURLToPath(import.meta.url));
@@ -9,7 +9,7 @@ const projectRoot = path.resolve(gameDir, "..");
 
 // Ціль білду = Vite mode: `vite build --mode portal|crazygames|poki|itch`.
 // Від неї залежать лише тег SDK-скрипта в <head> і адаптер із src/sdk/.
-const TARGETS = ["portal", "crazygames", "poki", "itch"] as const;
+const TARGETS = ["portal", "crazygames", "poki", "itch", "playgama"] as const;
 type Target = (typeof TARGETS)[number];
 
 const SDK_SCRIPTS: Record<Target, string> = {
@@ -25,7 +25,34 @@ const SDK_SCRIPTS: Record<Target, string> = {
     crazygames: '<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>',
     // Poki HTML5 SDK - https://sdk.poki.com/html5
     poki: '<script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>',
+    // Playgama Bridge SDK - https://wiki.playgama.com/playgama/bridge-sdk/setup. Вимога: перший скрипт
+    // у <head>, звичайний (не async) - Vite кладе бандл гри після нього.
+    playgama: '<script src="https://bridge.playgama.com/v2/stable/playgama-bridge.js"></script>',
 };
+
+// playgama-bridge-config.json поруч з index.html (обовʼязковий для Bridge: без нього білд не проходить
+// автоперевірку). Placement-и - ті самі id, що в src/sdk/playgama.ts.
+const PLAYGAMA_BRIDGE_CONFIG = {
+    advertisement: {
+        interstitial: {
+            placementFallback: "new_game",
+            placements: [{ id: "new_game" }],
+        },
+        rewarded: {
+            placementFallback: "reward",
+            placements: [{ id: "reward" }],
+        },
+    },
+};
+
+const playgamaConfigPlugin = (target: Target, outDir: string): Plugin => ({
+    name: "game-playgama-bridge-config",
+    apply: "build",
+    closeBundle() {
+        if (target !== "playgama") return;
+        writeFileSync(path.join(outDir, "playgama-bridge-config.json"), JSON.stringify(PLAYGAMA_BRIDGE_CONFIG, null, 4) + "\n");
+    },
+});
 
 // Ігровий код (game/src) спільний із Next.js-сайтом і читає конфіг через
 // process.env.NEXT_PUBLIC_* - у Vite-білді process.env нема, тож значення
@@ -82,7 +109,7 @@ export default defineConfig(({ mode }) => {
         base: "./",
         publicDir: path.join(projectRoot, "public"),
         envDir: projectRoot,
-        plugins: [react(), sdkScriptPlugin(target), dropSiteOnlyFilesPlugin(outDir)],
+        plugins: [react(), sdkScriptPlugin(target), dropSiteOnlyFilesPlugin(outDir), playgamaConfigPlugin(target, outDir)],
         resolve: {
             alias: {
                 "@game": path.join(gameDir, "src"),

@@ -13,7 +13,8 @@ export type AdPlacement =
     | "gift_double"
     | "win_double"
     | "booster"
-    | "friend_game";
+    | "friend_game"
+    | "series_continue";
 
 let lastOutcome: AdOutcome | null = null;
 
