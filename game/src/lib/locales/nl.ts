@@ -8,6 +8,8 @@ const pack: LocalePack = {
         seriesTask: "Opdracht: verzamel de kaart",
         seriesTaskLabel: "Opdracht",
         seriesTaskGoal: "Versla de bot en onthul een stukje van de kaart",
+        seriesPostcardHelp: "Dit is de kaart die je verzamelt. Elke overwinning op een tegenstander onthult een stukje, en de hele kaart levert een muntenbonus op. Verlies kost een hartje. Verzamelde kaarten staan in het album op het startscherm.",
+        seriesHeartsHelp: "Hartjes zijn je pogingen voor deze kaart. Verlies kost één hartje, gelijkspel niet. Geen hartjes meer? Ga verder met een advertentie of munten, of begin de kaart opnieuw. Elke nieuwe kaart begint weer met 3 hartjes.",
         seriesTitleXmas: "Feestserie",
         seriesAlbum: "Kaartenalbum",
         seriesAlbumXmas: "Feestcollectie",

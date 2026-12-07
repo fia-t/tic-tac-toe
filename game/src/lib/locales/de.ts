@@ -8,6 +8,8 @@ const pack: LocalePack = {
         seriesTask: "Aufgabe: Sammle die Postkarte",
         seriesTaskLabel: "Aufgabe",
         seriesTaskGoal: "Besiege den Bot und decke ein Stück der Postkarte auf",
+        seriesPostcardHelp: "Das ist die Postkarte, die du sammelst. Jeder Sieg gegen einen Gegner deckt ein Stück davon auf, die ganze Postkarte bringt einen Münzbonus. Eine Niederlage kostet ein Herz. Gesammelte Postkarten landen im Album auf der Startseite.",
+        seriesHeartsHelp: "Herzen sind deine Versuche für diese Postkarte. Eine Niederlage kostet ein Herz, ein Unentschieden nicht. Keine Herzen mehr? Mach mit Werbung oder Münzen weiter oder beginne die Postkarte neu. Jede neue Postkarte startet wieder mit 3 Herzen.",
         seriesTitleXmas: "Festtags-Serie",
         seriesAlbum: "Postkartenalbum",
         seriesAlbumXmas: "Festtags-Sammlung",

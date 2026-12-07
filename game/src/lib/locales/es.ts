@@ -8,6 +8,8 @@ const pack: LocalePack = {
         seriesTask: "Misión: consigue la postal",
         seriesTaskLabel: "Misión",
         seriesTaskGoal: "Vence al bot y descubre un trozo de la postal",
+        seriesPostcardHelp: "Esta es la postal que estás coleccionando. Cada victoria contra un rival descubre un trozo, y la postal completa da un bonus de monedas. Perder cuesta un corazón. Las postales conseguidas se guardan en el álbum de la pantalla principal.",
+        seriesHeartsHelp: "Los corazones son tus intentos para esta postal. Perder cuesta un corazón; empatar, no. ¿Sin corazones? Sigue con un anuncio o con monedas, o empieza la postal de nuevo. Cada postal nueva empieza otra vez con 3 corazones.",
         seriesTitleXmas: "Serie navideña",
         seriesAlbum: "Álbum de postales",
         seriesAlbumXmas: "Colección navideña",

@@ -700,8 +700,8 @@ const SeriesSide = styled.div`
         display: block;
         position: absolute;
         right: calc(100% + 24px);
-        top: 50%;
-        transform: translateY(-50%);
+        /* Листівка - вгорі, завдання - лівіше й нижче (по діагоналі). */
+        top: 3%;
         z-index: 2;
     }
 `;
@@ -710,8 +710,8 @@ const SeriesSide = styled.div`
 // під листівкою (data-stack виставляє GameScreen).
 const TaskSpot = styled.div`
     position: absolute;
-    right: calc(100% + 22px);
-    top: 56%;
+    right: calc(100% + 18px);
+    top: calc(100% - 70px);
 
     &[data-stack] {
         position: static;

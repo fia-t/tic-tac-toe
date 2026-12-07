@@ -9,6 +9,8 @@ const pack: LocalePack = {
         seriesTask: "Zadanie: zbierz pocztówkę",
         seriesTaskLabel: "Zadanie",
         seriesTaskGoal: "Pokonaj bota i odkryj kawałek pocztówki",
+        seriesPostcardHelp: "To pocztówka, którą zbierasz. Każde zwycięstwo nad przeciwnikiem odkrywa jej kawałek, a za całą pocztówkę dostajesz bonus monet. Przegrana zabiera serce. Zebrane pocztówki trafiają do albumu na ekranie głównym.",
+        seriesHeartsHelp: "Serca to twoje próby na tę pocztówkę. Przegrana zabiera jedno serce, remis nie. Skończyły się? Graj dalej po reklamie lub za monety albo zacznij pocztówkę od nowa. Każda nowa pocztówka znów zaczyna się z 3 sercami.",
         seriesTitleXmas: "Seria świąteczna",
         seriesAlbum: "Album pocztówek",
         seriesAlbumXmas: "Kolekcja świąteczna",

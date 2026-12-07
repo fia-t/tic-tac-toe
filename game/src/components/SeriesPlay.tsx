@@ -192,15 +192,98 @@ export const Hearts: React.FC<{ n: number; size?: number }> = ({ n, size }) => {
     );
 };
 
+// Серця з поясненням: "?" поруч, клік - що це за серця (на картці серії на головній).
+const HeartsInfoRoot = styled.div`
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+`;
+
+const HeartsHelpButton = styled.button`
+    width: 24px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: #f1e2c4;
+    box-shadow: inset 0 -2px 0 rgba(150, 100, 40, 0.25);
+    color: #6a4520;
+    font-size: 14px;
+    font-weight: 900;
+    cursor: pointer;
+
+    &:hover {
+        background: #ead39f;
+    }
+`;
+
+const HeartsTip = styled.div`
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    width: min(280px, 80vw);
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #4a2c0c;
+    color: #fff6e6;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.35;
+    text-align: left;
+    z-index: 5;
+    cursor: pointer;
+`;
+
+export const HeartsInfo: React.FC<{ n: number }> = ({ n }) => {
+    const t = useT();
+    const [open, setOpen] = useState(false);
+    return (
+        <HeartsInfoRoot>
+            <Hearts n={n} />
+            <HeartsHelpButton type="button" aria-expanded={open} aria-label="?" onClick={() => setOpen((v) => !v)}>
+                ?
+            </HeartsHelpButton>
+            {open && <HeartsTip onClick={() => setOpen(false)}>{t("seriesHeartsHelp")}</HeartsTip>}
+        </HeartsInfoRoot>
+    );
+};
+
 // --- блок серії над полем (поруч з метою) ---
 
+// Наведення - папірець трохи погойдується на кнопці (навколо неї, зверху посередині).
+const taskSwing = keyframes`
+    0% { transform: rotate(var(--tilt)); }
+    25% { transform: rotate(calc(var(--tilt) + 3.6deg)); }
+    50% { transform: rotate(calc(var(--tilt) - 1deg)); }
+    75% { transform: rotate(calc(var(--tilt) + 1.2deg)); }
+    100% { transform: rotate(var(--tilt)); }
+`;
+
+// Листівка біля поля - теж приколота кнопкою (нахил в інший бік, ніж завдання) і погойдується.
 const SideBox = styled.div`
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 8px;
-    padding: 12px;
+    padding: 20px 12px 12px;
     border-radius: 20px;
+    --tilt: 2deg;
+    transform: rotate(var(--tilt));
+    transform-origin: 50% 0;
+
+    &:hover {
+        animation: ${taskSwing} 1.1s ease-in-out;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        &:hover {
+            animation: none;
+        }
+    }
     background: rgba(255, 246, 230, 0.92);
     box-shadow: 0 8px 18px rgba(70, 40, 10, 0.18);
     color: #4a2c0c;
@@ -212,27 +295,24 @@ const SideBox = styled.div`
 export const SeriesBoardPanel: React.FC = () => {
     const t = useT();
     const s = useSeries();
+    const [help, setHelp] = useState(false);
     return (
         <SideBox>
+            <TaskCardPin aria-hidden="true" />
+            <EdgeHelp type="button" $side="left" aria-expanded={help} aria-label="?" onClick={() => setHelp((v) => !v)}>
+                ?
+            </EdgeHelp>
             <PostcardView card={s.card} opened={s.opened} size={190} label={postcardName(s.card, t)} />
             <span>
                 {s.opened} / {SERIES_STEPS}
             </span>
             <Hearts n={s.hearts} size={22} />
+            {help && <TaskHelp onClick={() => setHelp(false)}>{t("seriesPostcardHelp")}</TaskHelp>}
         </SideBox>
     );
 };
 
 // --- завдання серії: квадратний папірець, приколотий кнопкою (поруч із листівкою біля поля) ---
-
-// Наведення - папірець трохи погойдується на кнопці (навколо неї, зверху посередині).
-const taskSwing = keyframes`
-    0% { transform: rotate(-2deg); }
-    25% { transform: rotate(1.6deg); }
-    50% { transform: rotate(-3deg); }
-    75% { transform: rotate(-0.8deg); }
-    100% { transform: rotate(-2deg); }
-`;
 
 const TaskCardRoot = styled.div`
     position: relative;
@@ -250,7 +330,8 @@ const TaskCardRoot = styled.div`
         0 2px 0 rgba(190, 150, 90, 0.25);
     color: #4a2c0c;
     text-align: center;
-    transform: rotate(-2deg);
+    --tilt: -2deg;
+    transform: rotate(var(--tilt));
     transform-origin: 50% 0;
 
     &:hover {
@@ -320,6 +401,16 @@ const TaskCorner = styled.button<{ $side: "left" | "right" }>`
     &:hover {
         background: #ead39f;
     }
+`;
+
+// "?" на краєчку листівки (як бейджі на кнопках) - поверх картинки.
+const EdgeHelp = styled(TaskCorner)`
+    top: -10px;
+    left: -10px;
+    z-index: 3;
+    box-shadow:
+        0 3px 6px rgba(70, 40, 10, 0.25),
+        inset 0 -2px 0 rgba(150, 100, 40, 0.25);
 `;
 
 const TaskHelp = styled.div`
@@ -638,7 +729,7 @@ export const SeriesHomeCard: React.FC<{ onPlay: (mode: DailyMode) => void }> = (
                 <h2 id="home-series" style={{ margin: 0 }}>
                     {t(seriesTitleKey(season))}
                 </h2>
-                <Hearts n={s.hearts} />
+                <HeartsInfo n={s.hearts} />
             </Spread>
             <SeriesBody>
                 <PostcardView card={s.card} opened={s.opened} size={132} label={postcardName(s.card, t)} />

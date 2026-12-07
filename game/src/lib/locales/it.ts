@@ -8,6 +8,8 @@ const pack: LocalePack = {
         seriesTask: "Missione: raccogli la cartolina",
         seriesTaskLabel: "Missione",
         seriesTaskGoal: "Batti il bot e scopri un pezzo della cartolina",
+        seriesPostcardHelp: "Questa è la cartolina che stai collezionando. Ogni vittoria contro un avversario ne scopre un pezzo e la cartolina completa dà un bonus di monete. Una sconfitta costa un cuore. Le cartoline raccolte finiscono nell’album della schermata iniziale.",
+        seriesHeartsHelp: "I cuori sono i tuoi tentativi per questa cartolina. Una sconfitta costa un cuore, un pareggio no. Finiti i cuori? Continua con una pubblicità o con le monete, oppure ricomincia la cartolina. Ogni nuova cartolina riparte con 3 cuori.",
         seriesTitleXmas: "Serie delle feste",
         seriesAlbum: "Album delle cartoline",
         seriesAlbumXmas: "Collezione delle feste",

@@ -8,6 +8,8 @@ const pack: LocalePack = {
         seriesTask: "Mission : collecte la carte",
         seriesTaskLabel: "Mission",
         seriesTaskGoal: "Bats le bot pour dévoiler un morceau de la carte",
+        seriesPostcardHelp: "Voici la carte que tu collectionnes. Chaque victoire contre un adversaire en dévoile un morceau, et la carte complète rapporte un bonus de pièces. Une défaite coûte un cœur. Les cartes réunies sont rangées dans l’album de l’accueil.",
+        seriesHeartsHelp: "Les cœurs sont tes essais pour cette carte. Une défaite coûte un cœur, un match nul non. Plus de cœurs ? Continue avec une pub ou des pièces, ou recommence la carte. Chaque nouvelle carte redémarre avec 3 cœurs.",
         seriesTitleXmas: "Série des fêtes",
         seriesAlbum: "Album de cartes postales",
         seriesAlbumXmas: "Collection des fêtes",
