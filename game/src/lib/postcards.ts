@@ -1,12 +1,12 @@
 // Листівки «Пляжної серії» (lib/series.ts): квадратний малюнок, що відкривається по клітинці 3×3
 // за кожну перемогу. Назви - ключі postcard_<id> у i18n.
-// Дві колоди: пляжна (завжди) і святкова (поки йде івентова тема з оформленням "winter").
+// Колоди: класична тема - пляжна, потім «Подорожі світом»; святкова - поки йде івентова тема з оформленням "winter".
 // Нові листівки додавати лише в кінець колоди: яку листівку гравець збирає, рахується по колу колоди.
 // Id листівки зберігається в прогресі гравця (SeriesState.cards) - не перейменовувати.
 
 // svg - вбудований малюнок; image - картинка в public/images/postcards (WebP 640×640).
 export type Postcard = { id: string; svg?: string; image?: string };
-export type PostcardDeck = "beach" | "xmas";
+export type PostcardDeck = "beach" | "xmas" | "travel";
 
 const wrap = (body: string) =>
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice">${body}</svg>`;
@@ -197,6 +197,26 @@ export const BEACH_POSTCARDS: Postcard[] = [
     "beach_surfer",
     "beach_icecream",
     "beach_umbrella",
+    "beach_treasure",
+    "beach_island",
+    "beach_pelican",
+    "beach_kite",
+    "beach_hut",
+    "beach_monkey",
+    "beach_whale",
+    "beach_tidepools",
+    "beach_lifeguard",
+    "beach_balloon",
+    "beach_flamingos",
+    "beach_pirate",
+    "beach_village",
+    "beach_cocktails",
+    "beach_seal",
+    "beach_campfire",
+    "beach_snorkeler",
+    "beach_yacht",
+    "beach_bottle",
+    "beach_rainbow",
 ].map(image);
 
 // Святкова колода (арт згенеровано за промптом зі стилем гри, див. історію задачі).
@@ -233,9 +253,23 @@ export const XMAS_POSTCARDS: Postcard[] = [
     "xmas_beach",
 ].map(image);
 
-export const DECKS: Record<PostcardDeck, Postcard[]> = { beach: BEACH_POSTCARDS, xmas: XMAS_POSTCARDS };
+// «Подорожі світом» - друга колода класичної теми: після пляжної.
+export const TRAVEL_POSTCARDS: Postcard[] = [
+    "travel_paris",
+    "travel_venice",
+    "travel_kyoto",
+    "travel_rio",
+    "travel_santorini",
+    "travel_marrakech",
+    "travel_sydney",
+    "travel_amsterdam",
+    "travel_cusco",
+    "travel_istanbul",
+].map(image);
+
+export const DECKS: Record<PostcardDeck, Postcard[]> = { beach: BEACH_POSTCARDS, xmas: XMAS_POSTCARDS, travel: TRAVEL_POSTCARDS };
 
 export const deckOf = (id: string): PostcardDeck | null =>
     (Object.keys(DECKS) as PostcardDeck[]).find((deck) => DECKS[deck].some((card) => card.id === id)) ?? null;
 export const findPostcard = (id: string): Postcard | undefined =>
-    [...DECKS.beach, ...DECKS.xmas, ...LEGACY_POSTCARDS].find((card) => card.id === id);
+    [...DECKS.beach, ...DECKS.xmas, ...DECKS.travel, ...LEGACY_POSTCARDS].find((card) => card.id === id);

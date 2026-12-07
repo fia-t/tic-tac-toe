@@ -21,9 +21,9 @@ export const SERIES_CONTINUE_PRICE = 100;
 // Нагорода за зібрану листівку (крім монет за кожну партію).
 export const SERIES_CARD_COINS = 100;
 // Бонус за всю колоду (альбом зібрано). Лише для колод, де всі листівки вже намальовано:
-// пляжну додати сюди, коли в ній будуть усі 30.
+// «Подорожі світом» додати сюди, коли в ній будуть усі 30.
 export const ALBUM_BONUS = 1000;
-export const ALBUM_DECKS: PostcardDeck[] = ["xmas"];
+export const ALBUM_DECKS: PostcardDeck[] = ["xmas", "beach"];
 
 export type SeriesState = {
     // Номер листівки (0, 1, 2...) - скільки листівок уже зібрано.
@@ -124,7 +124,7 @@ const sanitize = (raw: unknown): SeriesState => {
         opened: int(r.opened, 0, SERIES_STEPS - 1, 0),
         hearts: int(r.hearts, 0, SERIES_HEARTS, SERIES_HEARTS),
         cards: Array.isArray(r.cards) ? r.cards.map((id) => (typeof id === "string" ? id : "")) : undefined,
-        albums: Array.isArray(r.albums) ? r.albums.filter((deck): deck is PostcardDeck => deck === "beach" || deck === "xmas") : undefined,
+        albums: Array.isArray(r.albums) ? r.albums.filter((deck): deck is PostcardDeck => deck === "beach" || deck === "xmas" || deck === "travel") : undefined,
     };
 };
 
@@ -147,15 +147,16 @@ let season: PostcardDeck = "beach";
 export const collectedIds = (s: SeriesState = state): Set<string> => new Set(Array.from({ length: s.card }, (_, i) => postcardOf(i, s).id));
 
 // Малюнок для листівки, яку гравець ще не почав відкривати: перша ще не зібрана листівка колоди сезону.
-// Святкову колоду зібрано всю - далі пляжні (теж незібрані). Зібрано все - колода сезону по колу.
+// Святкову колоду зібрано всю - далі пляжні, потім «Подорожі світом» (теж незібрані). Зібрано все - колода сезону по колу.
 // Почату листівку (відкрита хоч одна клітинка) не міняємо - її дозбирують, навіть коли івент скінчився.
 const pickCurrentPostcard = () => {
     if (state.opened > 0) return;
     const got = collectedIds();
     const fresh = (deck: PostcardDeck) => DECKS[deck].find((card) => !got.has(card.id));
+    // Порядок колод: сезону, далі класичні (пляжна, «Подорожі світом»).
+    const order = [...new Set<PostcardDeck>([season, "beach", "travel"])];
     const target =
-        fresh(season) ??
-        (season !== "beach" ? fresh("beach") : undefined) ??
+        order.map(fresh).find(Boolean) ??
         DECKS[season][Array.from({ length: state.card }, (_, i) => postcardOf(i)).filter((card) => deckOf(card.id) === season).length % DECKS[season].length];
     if (state.cards?.[state.card] === target.id) return;
     const cards = Array.from({ length: state.card + 1 }, (_, i) => postcardOf(i).id);

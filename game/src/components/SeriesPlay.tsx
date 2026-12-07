@@ -517,7 +517,11 @@ const PostcardPicture: React.FC<{ postcard: Postcard; size: number; label?: stri
     </Frame>
 );
 
-const ALBUM_TITLE: Record<PostcardDeck, "seriesAlbumXmas" | "seriesAlbumBeach"> = { xmas: "seriesAlbumXmas", beach: "seriesAlbumBeach" };
+const ALBUM_TITLE: Record<PostcardDeck, "seriesAlbumXmas" | "seriesAlbumBeach" | "seriesAlbumTravel"> = {
+    xmas: "seriesAlbumXmas",
+    beach: "seriesAlbumBeach",
+    travel: "seriesAlbumTravel",
+};
 
 export const SeriesAlbum: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     const t = useT();
@@ -526,7 +530,7 @@ export const SeriesAlbum: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     const [view, setView] = useState<Postcard | null>(null);
     const got = collectedIds(s);
     // Колода сезону - першою. Старі (SVG) листівки - у пляжному розділі, лише якщо зібрані.
-    const decks: PostcardDeck[] = season === "xmas" ? ["xmas", "beach"] : ["beach", "xmas"];
+    const decks: PostcardDeck[] = season === "xmas" ? ["xmas", "beach", "travel"] : ["beach", "travel", "xmas"];
     const cardsOf = (deck: PostcardDeck) => (deck === "beach" ? [...DECKS.beach, ...LEGACY_POSTCARDS.filter((card) => got.has(card.id))] : DECKS[deck]);
     const { cols, tile } = useAlbumLayout(decks.map((deck) => cardsOf(deck).length));
     // У body: усередині прокручуваної панелі меню fixed-вікно центрувалось би по панелі (і ховалось під вкладками).
