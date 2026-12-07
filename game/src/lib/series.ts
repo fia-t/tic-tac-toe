@@ -36,6 +36,10 @@ export type SeriesState = {
     hearts: number;
     // Колоди, за повний альбом яких бонус уже видано.
     albums?: PostcardDeck[];
+    // На поточній листівці вже втрачено серце (для «без втрат»).
+    lost?: boolean;
+    // Попередню листівку зібрано без жодного втраченого серця - гравець іде легко, «майстрів» більше.
+    flawless?: boolean;
 };
 
 type Step = { mode: DailyMode; modifier: Modifier | null };
@@ -54,17 +58,26 @@ const STEPS: Step[] = [
 ];
 
 // Скільки перших суперників листівки - "Легкі", решта - "Середні". Перша листівка майже вся легка
-// (так грає більшість), далі середніх більшає. "Майстра" в серії немає: 3×3 він непереможний.
+// (так грає більшість), далі середніх більшає.
 const easyCount = (card: number): number => Math.max(2, 7 - 2 * card);
 
-export const seriesStep = (card: number, index: number): DailyTemplate => {
+// Скільки останніх суперників - "Майстри": з 5-ї листівки один, з 8-ї два; хто зібрав попередню
+// листівку без втрат - ще один (з 3-ї листівки). Останні 3 кроки - поле 5×5 (на 3×3 майстер
+// непереможний), а нічия з майстром теж відкриває клітинку (goal "survive").
+const masterCount = (card: number, flawless: boolean): number => {
+    const base = card >= 7 ? 2 : card >= 4 ? 1 : 0;
+    return card >= 2 && flawless ? base + 1 : base;
+};
+
+export const seriesStep = (card: number, index: number, flawless: boolean = !!state.flawless): DailyTemplate => {
     const step = STEPS[Math.min(index, STEPS.length - 1)];
-    const difficulty: Difficulty = index < easyCount(card) ? "easy" : "medium";
+    const master = index >= SERIES_STEPS - masterCount(card, flawless);
+    const difficulty: Difficulty = master ? "master" : index < easyCount(card) ? "easy" : "medium";
     return {
         id: `series-${index + 1}`,
         mode: step.mode,
         difficulty,
-        goal: "win",
+        goal: master ? "survive" : "win",
         par: 99,
         modifier: step.modifier ?? undefined,
     };
@@ -124,6 +137,8 @@ const sanitize = (raw: unknown): SeriesState => {
         opened: int(r.opened, 0, SERIES_STEPS - 1, 0),
         hearts: int(r.hearts, 0, SERIES_HEARTS, SERIES_HEARTS),
         cards: Array.isArray(r.cards) ? r.cards.map((id) => (typeof id === "string" ? id : "")) : undefined,
+        lost: r.lost === true || undefined,
+        flawless: r.flawless === true || undefined,
         albums: Array.isArray(r.albums) ? r.albums.filter((deck): deck is PostcardDeck => deck === "beach" || deck === "xmas" || deck === "travel") : undefined,
     };
 };
@@ -226,10 +241,12 @@ export type SeriesOutcome =
     | { kind: "lose"; hearts: number };
 
 export const recordSeriesGame = (result: "win" | "draw" | "lose"): SeriesOutcome => {
+    // Нічия з «майстром» зараховується як перемога.
+    if (result === "draw" && seriesStep(state.card, state.opened).goal === "survive") result = "win";
     if (result === "draw") return { kind: "draw" };
     if (result === "lose") {
         const hearts = Math.max(0, state.hearts - 1);
-        commit({ ...state, hearts });
+        commit({ ...state, hearts, lost: true });
         return { kind: "lose", hearts };
     }
     const cell = revealOrder(state.card)[state.opened];
@@ -237,7 +254,7 @@ export const recordSeriesGame = (result: "win" | "draw" | "lose"): SeriesOutcome
     if (opened >= SERIES_STEPS) {
         const card = state.card;
         const cards = Array.from({ length: card + 1 }, (_, i) => postcardOf(i).id);
-        const next: SeriesState = { ...state, card: card + 1, opened: 0, hearts: SERIES_HEARTS, cards };
+        const next: SeriesState = { ...state, card: card + 1, opened: 0, hearts: SERIES_HEARTS, cards, lost: undefined, flawless: !state.lost || undefined };
         const deck = deckOf(cards[card]);
         const got = collectedIds(next);
         const album =

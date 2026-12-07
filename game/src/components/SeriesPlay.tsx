@@ -289,6 +289,7 @@ const HeartsHelpButton = styled.button`
 `;
 
 const HeartsTip = styled.div`
+    white-space: pre-line;
     position: absolute;
     right: 0;
     top: calc(100% + 8px);
@@ -538,7 +539,7 @@ export const SeriesTaskCard: React.FC = () => {
             </TaskCorner>
             <TaskLabel>{t("seriesTaskLabel")}</TaskLabel>
             <TaskTitle>{postcardName(s.card, t)}</TaskTitle>
-            <TaskGoal>{t("seriesTaskGoal")}</TaskGoal>
+            <TaskGoal>{t(next.goal === "survive" ? "seriesTaskGoalMaster" : "seriesTaskGoal")}</TaskGoal>
             <TaskRules title={stepSpec(next, t)}>
                 <TaskOpp>{t("seriesProgress", { n: String(s.opened + 1), total: String(SERIES_STEPS) })}</TaskOpp>
                 <TaskChip>
@@ -899,7 +900,7 @@ export const SeriesResults: React.FC<{ onStart: (mode: DailyMode) => void; onMen
                 setDailyRun({ ...run, finished: true });
                 const moves = typeof params?.moves === "number" ? params.moves : 0;
                 // Подія прогресу (Playgama/аналітика): суперник = крок листівки.
-                trackEvent(outcome === "win" ? "progression_completed" : outcome === "lose" ? "progression_failed" : "progression_draw", {
+                trackEvent(got.kind === "win" ? "progression_completed" : outcome === "lose" ? "progression_failed" : "progression_draw", {
                     step_id: `series_${step}`,
                     step_index: step,
                     card: before.card,
@@ -919,7 +920,8 @@ export const SeriesResults: React.FC<{ onStart: (mode: DailyMode) => void; onMen
                     const after = getSeries();
                     next = {
                         view: "game",
-                        result: outcome,
+                        // Нічия з майстром зарахована як перемога - і картка показує перемогу.
+                        result: got.kind === "win" ? "win" : outcome,
                         card: after.card,
                         opened: after.opened,
                         fresh: got.kind === "win" ? got.cell : null,
