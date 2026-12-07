@@ -7,6 +7,7 @@ const pack: LocalePack = {
         seriesTitle: "Serie in spiaggia",
         seriesTask: "Missione: raccogli la cartolina",
         seriesTaskLabel: "Missione",
+        seriesTaskGoal: "Batti il bot e scopri un pezzo della cartolina",
         seriesTitleXmas: "Serie delle feste",
         seriesAlbum: "Album delle cartoline",
         seriesAlbumXmas: "Collezione delle feste",

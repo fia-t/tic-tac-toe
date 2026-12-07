@@ -236,7 +236,7 @@ const taskSwing = keyframes`
 
 const TaskCardRoot = styled.div`
     position: relative;
-    width: 176px;
+    width: 190px;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -354,13 +354,41 @@ const TaskTitle = styled.b`
 `;
 
 const TaskOpp = styled.span`
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    margin-top: 4px;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 700;
     color: #7a5326;
+`;
+
+// Що зробити: одним рядком під назвою листівки.
+const TaskGoal = styled.span`
+    margin: 2px 0 4px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.25;
+    color: #5b3f22;
+`;
+
+// Правила суперника: модифікатор і складність бота - відділено пунктиром.
+const TaskRules = styled.div`
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding-top: 7px;
+    border-top: 1.5px dashed rgba(160, 116, 60, 0.4);
+`;
+
+const TaskChip = styled.span`
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px 2px 5px;
+    border-radius: 999px;
+    background: #f3e3c3;
+    font-size: 13px;
+    font-weight: 800;
+    color: #5b3f22;
 `;
 
 export const SeriesTaskCard: React.FC<{ onLeave: () => void; leaveLabel: string }> = ({ onLeave, leaveLabel }) => {
@@ -379,11 +407,16 @@ export const SeriesTaskCard: React.FC<{ onLeave: () => void; leaveLabel: string 
             </TaskCorner>
             <TaskLabel>{t("seriesTaskLabel")}</TaskLabel>
             <TaskTitle>{postcardName(s.card, t)}</TaskTitle>
-            <TaskOpp title={stepSpec(next, t)}>
-                <ModIcon id={next.modifier ?? null} size={18} />
-                {t("seriesProgress", { n: String(s.opened + 1), total: String(SERIES_STEPS) })}
-            </TaskOpp>
-            <Hearts n={s.hearts} size={18} />
+            <TaskGoal>{t("seriesTaskGoal")}</TaskGoal>
+            <TaskRules title={stepSpec(next, t)}>
+                <TaskOpp>{t("seriesProgress", { n: String(s.opened + 1), total: String(SERIES_STEPS) })}</TaskOpp>
+                <TaskChip>
+                    <ModIcon id={next.modifier ?? null} size={18} />
+                    {next.modifier ? t(`modifier_${next.modifier}` as Parameters<T>[0]) : t("modifier_none")}
+                </TaskChip>
+                <TaskChip style={{ paddingLeft: 9 }}>{t(`difficulty_${next.difficulty}` as Parameters<T>[0])}</TaskChip>
+                <Hearts n={s.hearts} size={18} />
+            </TaskRules>
             {help && <TaskHelp onClick={() => setHelp(false)}>{t("seriesHomeText")}</TaskHelp>}
         </TaskCardRoot>
     );
