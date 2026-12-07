@@ -587,18 +587,6 @@ const Locked = styled.div<{ $size: number }>`
     font-weight: 900;
 `;
 
-const AlbumHead = styled.div`
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 8px;
-    text-align: left;
-
-    h3 {
-        margin: 0;
-        font-size: 17px;
-    }
-`;
 
 // Широке вікно альбому: усі розділи видно одразу, без прокрутки (розмір плиток підбирає useAlbumLayout).
 const AlbumCard = styled(ModalCard)`
@@ -608,31 +596,63 @@ const AlbumCard = styled(ModalCard)`
 `;
 
 
-// Скільки колонок і якого розміру плитки, щоб усі розділи (rows - рядки при цій кількості
-// колонок) вмістились у вікно без прокрутки.
-const useAlbumLayout = (counts: number[]) => {
+// Колонки й розмір плиток для однієї колекції: великі плитки, рядів скільки треба - решта
+// прокручується всередині вікна (AlbumScroll).
+const useAlbumLayout = () => {
     const measure = () => {
         const vw = typeof window === "undefined" ? 1024 : window.innerWidth;
-        const vh = typeof window === "undefined" ? 768 : window.innerHeight;
-        const cols = vw >= 700 ? 10 : vw >= 420 ? 6 : 5;
-        const rows = counts.reduce((sum, n) => sum + Math.max(1, Math.ceil(n / cols)), 0);
+        const cols = vw >= 820 ? 6 : vw >= 560 ? 5 : vw >= 400 ? 4 : 3;
         const pad = vw <= 480 ? 36 : 48;
-        const byWidth = (Math.min(vw - 24, 980) - pad - (cols - 1) * ALBUM_GAP) / cols;
-        // Заголовок вікна, заголовки розділів і відступи - ~170px + ~40px на розділ.
-        const byHeight = (vh - 40 - 110 - counts.length * 46) / rows - ALBUM_GAP;
-        return { cols, tile: Math.floor(Math.max(34, Math.min(88, byWidth, byHeight))) };
+        const byWidth = (Math.min(vw - 24, 900) - pad - 12 - (cols - 1) * ALBUM_GAP) / cols;
+        return { cols, tile: Math.floor(Math.max(64, Math.min(132, byWidth))) };
     };
     const [layout, setLayout] = useState(measure);
-    const key = counts.join(",");
     useEffect(() => {
         const update = () => setLayout(measure());
         update();
         window.addEventListener("resize", update);
         return () => window.removeEventListener("resize", update);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [key]);
+    }, []);
     return layout;
 };
+
+const AlbumScroll = styled.div`
+    max-height: calc(100dvh - 220px);
+    overflow-y: auto;
+    padding: 4px 6px 4px 0;
+`;
+
+const AlbumTabs = styled.div`
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 14px;
+`;
+
+const AlbumTab = styled.button<{ $active: boolean }>`
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 8px 16px;
+    border: 0;
+    border-radius: 999px;
+    background: ${({ $active }) => ($active ? "#6b3f17" : "rgba(139, 101, 60, 0.14)")};
+    color: ${({ $active }) => ($active ? "#fff6e6" : "#6b4a25")};
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+
+    small {
+        font-size: 12px;
+        font-weight: 700;
+        opacity: 0.8;
+    }
+
+    &:hover {
+        background: ${({ $active }) => ($active ? "#6b3f17" : "rgba(139, 101, 60, 0.24)")};
+    }
+`;
 
 // Готовий малюнок листівки (без накриттів) - для альбому.
 const PostcardPicture: React.FC<{ postcard: Postcard; size: number; label?: string }> = ({ postcard, size, label }) => (
@@ -656,7 +676,9 @@ export const SeriesAlbum: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     // Колода сезону - першою. Старі (SVG) листівки - у пляжному розділі, лише якщо зібрані.
     const decks: PostcardDeck[] = season === "xmas" ? ["xmas", "beach", "travel"] : ["beach", "travel", "xmas"];
     const cardsOf = (deck: PostcardDeck) => (deck === "beach" ? [...DECKS.beach, ...LEGACY_POSTCARDS.filter((card) => got.has(card.id))] : DECKS[deck]);
-    const { cols, tile } = useAlbumLayout(decks.map((deck) => cardsOf(deck).length));
+    const { cols, tile } = useAlbumLayout();
+    const [tab, setTab] = useState<PostcardDeck>(decks[0]);
+    const cards = cardsOf(tab);
     // У body: усередині прокручуваної панелі меню fixed-вікно центрувалось би по панелі (і ховалось під вкладками).
     return createPortal(
         <>
@@ -668,31 +690,29 @@ export const SeriesAlbum: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                 <h2 id="series-album-title" style={{ margin: "0 40px 12px" }}>
                     {t("seriesAlbum")}
                 </h2>
-                    {decks.map((deck) => {
-                        const cards = cardsOf(deck);
-                        const n = DECKS[deck].filter((card) => got.has(card.id)).length;
-                        return (
-                            <section key={deck} style={{ width: cols * tile + (cols - 1) * ALBUM_GAP, maxWidth: "100%", margin: "0 auto" }}>
-                                <AlbumHead>
-                                    <h3>{t(ALBUM_TITLE[deck])}</h3>
-                                    <Muted>{t("seriesAlbumProgress", { n: String(n), total: String(DECKS[deck].length) })}</Muted>
-                                </AlbumHead>
-                                <AlbumGrid $cols={cols} $tile={tile}>
-                                    {cards.map((card) =>
-                                        got.has(card.id) ? (
-                                            <button key={card.id} type="button" onClick={() => setView(card)} title={postcardNameById(card.id, t)}>
-                                                <PostcardPicture postcard={card} size={tile} label={postcardNameById(card.id, t)} />
-                                            </button>
-                                        ) : (
-                                            <Locked key={card.id} $size={tile} aria-label={t("seriesAlbumLocked")} title={t("seriesAlbumLocked")}>
-                                                ?
-                                            </Locked>
-                                        )
-                                    )}
-                                </AlbumGrid>
-                            </section>
-                        );
-                    })}
+                <AlbumTabs role="tablist">
+                    {decks.map((deck) => (
+                        <AlbumTab key={deck} type="button" role="tab" aria-selected={tab === deck} $active={tab === deck} onClick={() => setTab(deck)}>
+                            {t(ALBUM_TITLE[deck])}
+                            <small>{t("seriesAlbumProgress", { n: String(DECKS[deck].filter((card) => got.has(card.id)).length), total: String(DECKS[deck].length) })}</small>
+                        </AlbumTab>
+                    ))}
+                </AlbumTabs>
+                <AlbumScroll role="tabpanel">
+                    <AlbumGrid $cols={cols} $tile={tile}>
+                        {cards.map((card) =>
+                            got.has(card.id) ? (
+                                <button key={card.id} type="button" onClick={() => setView(card)} title={postcardNameById(card.id, t)}>
+                                    <PostcardPicture postcard={card} size={tile} label={postcardNameById(card.id, t)} />
+                                </button>
+                            ) : (
+                                <Locked key={card.id} $size={tile} aria-label={t("seriesAlbumLocked")} title={t("seriesAlbumLocked")}>
+                                    ?
+                                </Locked>
+                            )
+                        )}
+                    </AlbumGrid>
+                </AlbumScroll>
             </AlbumCard>
             {view && (
                 <>
