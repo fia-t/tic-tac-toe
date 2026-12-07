@@ -2,6 +2,7 @@
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import styled, { css, keyframes } from "styled-components";
+import { winterIciclesTopLeft } from "@game/components/themeFxStyles";
 import { GameButton } from "@game/components/GameButton";
 import { ResultPopup, RewardBase, rewardsSince, snapshotRewards, type RoundSummary } from "@game/components/ResultPopup";
 import { RewardedAdContext } from "@game/components/GameScreen";
@@ -97,6 +98,70 @@ const Picture = styled.div<{ $src: string }>`
     grid-template-rows: repeat(3, 1fr);
 `;
 
+// Зібрана листівка: відблиск проходить по малюнку, навколо мерехтять зірочки.
+const shine = keyframes`
+    0%, 35% { transform: translateX(-120%) skewX(-18deg); }
+    75%, 100% { transform: translateX(260%) skewX(-18deg); }
+`;
+
+const twinkle = keyframes`
+    0%, 100% { transform: scale(0.3) rotate(0deg); opacity: 0; }
+    50% { transform: scale(1) rotate(45deg); opacity: 1; }
+`;
+
+const Shine = styled.span`
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 1;
+
+    &::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 40%;
+        background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
+        animation: ${shine} 3.2s ease-in-out 0.4s infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        display: none;
+    }
+`;
+
+const SPARKS: { x: string; y: string; s: number; d: number }[] = [
+    { x: "-7%", y: "8%", s: 18, d: 0 },
+    { x: "96%", y: "-6%", s: 22, d: 0.7 },
+    { x: "101%", y: "62%", s: 14, d: 1.3 },
+    { x: "6%", y: "97%", s: 16, d: 1.9 },
+    { x: "58%", y: "-9%", s: 12, d: 2.4 },
+];
+
+const Spark = styled.i<{ $x: string; $y: string; $s: number; $d: number }>`
+    position: absolute;
+    left: ${({ $x }) => $x};
+    top: ${({ $y }) => $y};
+    width: ${({ $s }) => $s}px;
+    height: ${({ $s }) => $s}px;
+    pointer-events: none;
+    z-index: 3;
+    background: #ffd65a;
+    clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+    filter: drop-shadow(0 0 4px rgba(255, 220, 110, 0.9));
+    opacity: 0;
+    animation: ${twinkle} 2.2s ease-in-out ${({ $d }) => $d}s infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+        opacity: 0.85;
+        transform: scale(0.7);
+    }
+`;
+
 const Cell = styled.div<{ $open: boolean; $fresh: boolean; $small: boolean }>`
     position: relative;
     ${({ $fresh }) =>
@@ -134,12 +199,13 @@ const Cell = styled.div<{ $open: boolean; $fresh: boolean; $small: boolean }>`
 `;
 
 // fresh - щойно відкрита клітинка (злітає накриття). opened - скільки клітинок уже відкрито.
-export const PostcardView: React.FC<{ card: number; opened: number; size?: number; fresh?: number | null; label?: string }> = ({
+export const PostcardView: React.FC<{ card: number; opened: number; size?: number; fresh?: number | null; label?: string; celebrate?: boolean }> = ({
     card,
     opened,
     size = 180,
     fresh = null,
     label,
+    celebrate = false,
 }) => {
     // Підписка на прогрес: малюнок ще не почата листівки змінюється, коли починається/закінчується івент.
     const series = useSeries();
@@ -159,7 +225,9 @@ export const PostcardView: React.FC<{ card: number; opened: number; size?: numbe
                         </Cell>
                     );
                 })}
+                {celebrate && <Shine aria-hidden="true" />}
             </Picture>
+            {celebrate && SPARKS.map((p, i) => <Spark key={i} aria-hidden="true" $x={p.x} $y={p.y} $s={p.s} $d={p.d} />)}
         </Frame>
     );
 };
@@ -265,6 +333,7 @@ const taskSwing = keyframes`
 // Листівка біля поля - теж приколота кнопкою (нахил в інший бік, ніж завдання) і погойдується.
 const SideBox = styled.div`
     position: relative;
+    ${winterIciclesTopLeft}
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -316,6 +385,7 @@ export const SeriesBoardPanel: React.FC = () => {
 
 const TaskCardRoot = styled.div`
     position: relative;
+    ${winterIciclesTopLeft}
     width: 190px;
     box-sizing: border-box;
     display: flex;
@@ -482,7 +552,7 @@ const TaskChip = styled.span`
     color: #5b3f22;
 `;
 
-export const SeriesTaskCard: React.FC<{ onLeave: () => void; leaveLabel: string }> = ({ onLeave, leaveLabel }) => {
+export const SeriesTaskCard: React.FC = () => {
     const t = useT();
     const s = useSeries();
     const [help, setHelp] = useState(false);
@@ -492,9 +562,6 @@ export const SeriesTaskCard: React.FC<{ onLeave: () => void; leaveLabel: string 
             <TaskCardPin aria-hidden="true" />
             <TaskCorner type="button" $side="left" aria-expanded={help} aria-label="?" onClick={() => setHelp((v) => !v)}>
                 ?
-            </TaskCorner>
-            <TaskCorner type="button" $side="right" aria-label={leaveLabel} title={leaveLabel} onClick={onLeave}>
-                <IconClose size={11} />
             </TaskCorner>
             <TaskLabel>{t("seriesTaskLabel")}</TaskLabel>
             <TaskTitle>{postcardName(s.card, t)}</TaskTitle>
@@ -809,6 +876,17 @@ const AlbumDone = styled.span`
     font-size: 15px;
 `;
 
+const CoinsNote = styled.p<{ $short: boolean }>`
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: -4px 0 2px;
+    font-size: 14px;
+    font-weight: 700;
+    color: ${({ $short }) => ($short ? "#c8392c" : "#7a5326")};
+`;
+
 const RescueActions = styled.div`
     display: flex;
     flex-direction: column;
@@ -960,8 +1038,15 @@ export const SeriesResults: React.FC<{ onStart: (mode: DailyMode) => void; onMen
                             </GameButton>
                         )}
                         <GameButton tone={rewarded ? "default" : "amber"} size="lg" block disabled={!canCoins || busy} onClick={continueCoins} icon={<Coin size={22} />}>
-                            {t("seriesContinueCoins", { n: String(SERIES_CONTINUE_PRICE) })}
+                            {t("seriesContinueCoins", { n: String(SERIES_CONTINUE_PRICE), h: String(SERIES_HEARTS) })}
                         </GameButton>
+                        {/* Скільки монет є - і чи вистачає (інакше кнопка вище неактивна). */}
+                        <CoinsNote $short={!canCoins}>
+                            <Coin size={16} />
+                            {canCoins
+                                ? t("seriesCoinsHave", { n: String(wallet.coins) })
+                                : t("seriesCoinsShort", { have: String(wallet.coins), n: String(SERIES_CONTINUE_PRICE) })}
+                        </CoinsNote>
                         <GameButton size="md" block disabled={busy} onClick={giveUp(play)}>
                             {t("seriesRestart")}
                         </GameButton>
@@ -983,7 +1068,7 @@ export const SeriesResults: React.FC<{ onStart: (mode: DailyMode) => void; onMen
                 title={t("seriesCompleteTitle")}
                 extra={
                     <ResultBox>
-                        <PostcardView card={res.card} opened={SERIES_STEPS} size={190} label={postcardName(res.card, t)} />
+                        <PostcardView card={res.card} opened={SERIES_STEPS} size={190} label={postcardName(res.card, t)} celebrate />
                         <span>«{postcardName(res.card, t)}»</span>
                         {res.album ? (
                             <AlbumDone>{t("seriesAlbumBonus", { name: t(ALBUM_TITLE[res.album]), n: String(ALBUM_BONUS) })}</AlbumDone>

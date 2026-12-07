@@ -141,6 +141,22 @@ export const winterIcicleRight = css`
     }
 `;
 
+// Бурульки по верхньому краю листочка, лівіше від кнопки-шпильки (листівка серії біля поля).
+export const winterIciclesTopLeft = css`
+    ${WINTER} &::before {
+        content: "";
+        position: absolute;
+        left: -10px;
+        top: -1px;
+        width: 40%;
+        height: 28px;
+        background: ${ICICLES} 0 0 / 58px 28px repeat-x;
+        filter: drop-shadow(0 2px 2px rgba(60, 120, 170, 0.3));
+        pointer-events: none;
+        z-index: 2;
+    }
+`;
+
 // Обледеніння плашки (рамка, а не лише тінь: тінь статусу анімується): крижана облямівка, іній по краях і глянцевий відблиск зверху.
 export const winterIce = (shadow?: string) => css`
     ${WINTER} & {

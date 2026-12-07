@@ -29,6 +29,7 @@ import { DIFFICULTIES, Difficulty, setDifficulty, useDifficulty } from "@game/li
 import { dayOfYear, endDailyRun, nextRunId, setDailyRun, useDailyRun } from "@game/lib/daily";
 import { SERIES_STEPS, seriesTitleKey, startSeriesGame, useSeries, useSeriesSeason } from "@game/lib/series";
 import { Hearts, SeriesBoardPanel, SeriesTaskCard, postcardName } from "@game/components/SeriesPlay";
+import { Coin } from "@game/components/SkinShop";
 import { GameModeKey, MODIFIERS_BY_MODE, Modifier, TIMER_SECONDS, effectiveModifier, setModifier, useModifierChoice, weeklyModifier } from "@game/lib/modifiers";
 
 // Екран партії проти бота, спільний для 3×3, 5×5 і гіга-поля (на сайті - так само, як у грі з новини):
@@ -708,6 +709,31 @@ const SeriesSide = styled.div`
 
 // Завдання серії поруч із листівкою: ліворуч і нижче від неї; якщо зліва не вміщається -
 // під листівкою (data-stack виставляє GameScreen).
+// Монети в смузі над полем (у серії) - як плашка монет у шапці головної.
+const CoinChip = styled.span`
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 14px 0 6px;
+    border-radius: 12px;
+    background: #efd9b0;
+    box-shadow:
+        inset 0 3px 4px rgba(92, 51, 23, 0.3),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.5),
+        0 1px 0 rgba(255, 255, 255, 0.75);
+    color: #6b4523;
+    font-size: 15px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    align-self: center;
+
+    & > svg {
+        flex-shrink: 0;
+        filter: drop-shadow(0 2px 1px rgba(92, 51, 23, 0.3));
+    }
+`;
+
 const TaskSpot = styled.div`
     position: absolute;
     right: calc(100% + 18px);
@@ -1931,7 +1957,8 @@ export const GameScreen: React.FC<GameScreenProps> = ({
     // Під час івенту - під полем перемикач між святковою темою і "Класикою" (навіть поки івент іде).
     // Тема змінює фішки, тож після перемикання - нова партія (інакше на полі змішались би скіни).
     const liveEventSkin = getLiveEventSkinId();
-    const equippedSkin = getEquippedSkinId(useWallet());
+    const walletState = useWallet();
+    const equippedSkin = getEquippedSkinId(walletState);
     const themeSwitch =
         !embed && !online && liveEventSkin && (equippedSkin === liveEventSkin || equippedSkin === FREE_SKIN_ID)
             ? equippedSkin === liveEventSkin
@@ -1975,7 +2002,15 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         </RoundButton>
     );
     // У грі з новини (iframe) - лише партія з ботом, без онлайн-кімнат.
-    const friendButton = !isEmbed() && !online && (
+    // Серія: замість "Гри з другом" - скільки монет (ними продовжують серію, коли скінчились серця).
+    const inSeries = run?.kind === "series";
+    const coinChip = inSeries && !isEmbed() && (
+        <CoinChip role="status" aria-label={t("shopOpen", { n: String(walletState.coins) })} data-tip={t("tipCoins")}>
+            <Coin size={26} />
+            <span>{walletState.coins}</span>
+        </CoinChip>
+    );
+    const friendButton = inSeries ? coinChip : !isEmbed() && !online && (
         <RoundButton type="button" onClick={() => void openFriend()} aria-label={t("playWithFriend")} data-tip={t("playWithFriend")}>
             <ActionIcon id="friend" />
         </RoundButton>
@@ -2628,7 +2663,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                     <SeriesSide>
                         <SeriesBoardPanel />
                         <TaskSpot ref={taskSpot}>
-                            <SeriesTaskCard onLeave={endDailyRun} leaveLabel={t("dailyLeave")} />
+                            <SeriesTaskCard />
                         </TaskSpot>
                     </SeriesSide>
                 )}
