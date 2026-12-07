@@ -141,16 +141,16 @@ export const winterIcicleRight = css`
     }
 `;
 
-// Бурульки по верхньому краю листочка, лівіше від кнопки-шпильки (листівка серії біля поля).
-export const winterIciclesTopLeft = css`
+// Бурульки по верхньому краю листочка серії (картинка - зліва, завдання - справа): трохи виступають за край.
+export const winterIciclesTop = (side: "left" | "right") => css`
     ${WINTER} &::before {
         content: "";
         position: absolute;
-        left: -10px;
+        ${side}: -10px;
         top: -1px;
         width: 40%;
         height: 28px;
-        background: ${ICICLES} 0 0 / 58px 28px repeat-x;
+        background: ${ICICLES} ${side === "left" ? "0" : "100%"} 0 / 58px 28px repeat-x;
         filter: drop-shadow(0 2px 2px rgba(60, 120, 170, 0.3));
         pointer-events: none;
         z-index: 2;

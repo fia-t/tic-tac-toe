@@ -2,7 +2,7 @@
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import styled, { css, keyframes } from "styled-components";
-import { winterIciclesTopLeft } from "@game/components/themeFxStyles";
+import { winterIciclesTop } from "@game/components/themeFxStyles";
 import { GameButton } from "@game/components/GameButton";
 import { ResultPopup, RewardBase, rewardsSince, snapshotRewards, type RoundSummary } from "@game/components/ResultPopup";
 import { RewardedAdContext } from "@game/components/GameScreen";
@@ -321,19 +321,10 @@ export const HeartsInfo: React.FC<{ n: number }> = ({ n }) => {
 
 // --- блок серії над полем (поруч з метою) ---
 
-// Наведення - папірець трохи погойдується на кнопці (навколо неї, зверху посередині).
-const taskSwing = keyframes`
-    0% { transform: rotate(var(--tilt)); }
-    25% { transform: rotate(calc(var(--tilt) + 3.6deg)); }
-    50% { transform: rotate(calc(var(--tilt) - 1deg)); }
-    75% { transform: rotate(calc(var(--tilt) + 1.2deg)); }
-    100% { transform: rotate(var(--tilt)); }
-`;
-
-// Листівка біля поля - теж приколота кнопкою (нахил в інший бік, ніж завдання) і погойдується.
+// Листівка біля поля - теж приколота кнопкою (нахил в інший бік, ніж завдання).
 const SideBox = styled.div`
     position: relative;
-    ${winterIciclesTopLeft}
+    ${winterIciclesTop("left")}
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -344,15 +335,6 @@ const SideBox = styled.div`
     transform: rotate(var(--tilt));
     transform-origin: 50% 0;
 
-    &:hover {
-        animation: ${taskSwing} 1.1s ease-in-out;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        &:hover {
-            animation: none;
-        }
-    }
     background: rgba(255, 246, 230, 0.92);
     box-shadow: 0 8px 18px rgba(70, 40, 10, 0.18);
     color: #4a2c0c;
@@ -385,7 +367,7 @@ export const SeriesBoardPanel: React.FC = () => {
 
 const TaskCardRoot = styled.div`
     position: relative;
-    ${winterIciclesTopLeft}
+    ${winterIciclesTop("right")}
     width: 190px;
     box-sizing: border-box;
     display: flex;
@@ -404,15 +386,6 @@ const TaskCardRoot = styled.div`
     transform: rotate(var(--tilt));
     transform-origin: 50% 0;
 
-    &:hover {
-        animation: ${taskSwing} 1.1s ease-in-out;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        &:hover {
-            animation: none;
-        }
-    }
 
     /* Загнутий нижній правий куточок паперу. */
     &::after {
@@ -573,7 +546,6 @@ export const SeriesTaskCard: React.FC = () => {
                     {next.modifier ? t(`modifier_${next.modifier}` as Parameters<T>[0]) : t("modifier_none")}
                 </TaskChip>
                 <TaskChip style={{ paddingLeft: 9 }}>{t(`difficulty_${next.difficulty}` as Parameters<T>[0])}</TaskChip>
-                <Hearts n={s.hearts} size={18} />
             </TaskRules>
             {help && <TaskHelp onClick={() => setHelp(false)}>{t("seriesHomeText")}</TaskHelp>}
         </TaskCardRoot>
