@@ -27,8 +27,8 @@ import { useFullscreen } from "@game/lib/fullscreen";
 import { useT } from "@game/lib/i18n";
 import { DIFFICULTIES, Difficulty, setDifficulty, useDifficulty } from "@game/lib/difficulty";
 import { dayOfYear, endDailyRun, nextRunId, setDailyRun, useDailyRun } from "@game/lib/daily";
-import { SERIES_HEARTS, SERIES_STEPS, seriesTitleKey, startSeriesGame, useSeries, useSeriesSeason } from "@game/lib/series";
-import { SeriesBoardPanel, postcardName } from "@game/components/SeriesPlay";
+import { SERIES_STEPS, seriesTitleKey, startSeriesGame, useSeries, useSeriesSeason } from "@game/lib/series";
+import { Hearts, SeriesBoardPanel, postcardName } from "@game/components/SeriesPlay";
 import { GameModeKey, MODIFIERS_BY_MODE, Modifier, TIMER_SECONDS, effectiveModifier, setModifier, useModifierChoice, weeklyModifier } from "@game/lib/modifiers";
 
 // Екран партії проти бота, спільний для 3×3, 5×5 і гіга-поля (на сайті - так само, як у грі з новини):
@@ -730,6 +730,86 @@ const GoalBanner = styled.div`
         max-height: 3.45em;
         overflow: hidden;
         line-height: 1.15;
+    }
+`;
+
+// Завдання серії - папірець, приколотий кнопкою (трохи нахилений).
+const TaskNote = styled.div`
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 50px;
+    padding: 5px 5px 5px 30px;
+    border-radius: 6px 14px 14px 6px;
+    background:
+        repeating-linear-gradient(180deg, transparent 0 17px, rgba(170, 130, 70, 0.13) 17px 18px),
+        linear-gradient(170deg, #fffdf6, #fff1d0);
+    box-shadow:
+        0 6px 12px rgba(101, 72, 35, 0.22),
+        inset 0 -2px 0 rgba(190, 150, 90, 0.25);
+    color: #4a2c0c;
+    transform: rotate(-0.6deg);
+`;
+
+const TaskPin = styled.i`
+    position: absolute;
+    left: 8px;
+    top: 50%;
+    margin-top: -8px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ff8a7a, #d23a2a 55%, #9e2216);
+    box-shadow: 0 3px 3px rgba(80, 20, 10, 0.35);
+
+    /* Відблиск на голівці кнопки. */
+    &::after {
+        content: "";
+        position: absolute;
+        left: 4px;
+        top: 3px;
+        width: 5px;
+        height: 4px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.75);
+    }
+`;
+
+const TaskText = styled.div`
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1 1 auto;
+    min-width: 0;
+    line-height: 1.15;
+
+    & > span {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    & > span:first-child {
+        font-size: 14px;
+        font-weight: 700;
+        color: #7a5326;
+    }
+
+    & > span:first-child b {
+        font-size: 16px;
+        font-weight: 900;
+        color: #4a2c0c;
+    }
+
+    & > span:last-child {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        font-weight: 800;
     }
 `;
 
@@ -1899,7 +1979,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
     const seriesRun = run?.kind === "series";
     const goal = run
         ? seriesRun
-            ? `${t("seriesCardName", { name: postcardName(series.card, t) })} · ${t("seriesProgress", { n: String(series.opened + 1), total: String(SERIES_STEPS) })} ${"♥".repeat(series.hearts)}${"♡".repeat(SERIES_HEARTS - series.hearts)}`
+            ? `${t("seriesTask")} ${postcardName(series.card, t)} · ${t("seriesProgress", { n: String(series.opened + 1), total: String(SERIES_STEPS) })}`
             : run.kind === "campaign"
             ? `${t("campaignLevel", { n: String((run.level ?? 0) + 1) })}: ${levelTitle(run.template)}`
             : `${t("dailyBadge", { n: String(dayOfYear()) })}: ${t(`daily_${run.template.id}` as Parameters<typeof t>[0])}`
@@ -2069,7 +2149,8 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         place();
         window.addEventListener("resize", place);
         return () => window.removeEventListener("resize", place);
-    }, [mode, timerRunning]);
+        // quick: колонка монтується заново, коли з серії / виклику повертаються до звичайної гри.
+    }, [mode, timerRunning, quick]);
 
     // Ціль виклику: найбільший шрифт (17-13px), з яким вона вміщається в три рядки плашки.
     // Плашка є і в широкій, і у вузькій розкладці - підбираємо в кожній.
@@ -2090,18 +2171,38 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         void document.fonts?.ready.then(fit);
         return () => observer.disconnect();
     }, [goal]);
+    const leaveButton = (
+        <LeaveButton type="button" onClick={endDailyRun} aria-label={t("dailyLeave")} data-tip={t("dailyLeave")}>
+            <span>{t("dailyLeave")}</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+        </LeaveButton>
+    );
+    // Серія: ціль - "завдання", приколоте кнопкою: яку листівку збираємо, суперник і серця.
+    const seriesName = seriesRun ? postcardName(series.card, t) : "";
+    const seriesTask = (
+        <TaskNote title={`${t("seriesTask")} ${seriesName}`}>
+            <TaskPin aria-hidden="true" />
+            <TaskText>
+                <span>
+                    {t("seriesTask")} <b>{seriesName}</b>
+                </span>
+                <span>
+                    {t("seriesProgress", { n: String(series.opened + 1), total: String(SERIES_STEPS) })}
+                    <Hearts n={series.hearts} size={16} />
+                </span>
+            </TaskText>
+            {leaveButton}
+        </TaskNote>
+    );
     // Виклик дня / рівень кампанії: ціль і "Звичайна гра" - на місці виборів бота й модифікатора.
-    const goalBanner = (
+    const goalBanner = seriesRun ? seriesTask : (
         <GoalBanner>
             <span data-goal-text title={goal}>
                 {goal}
             </span>
-            <LeaveButton type="button" onClick={endDailyRun} aria-label={t("dailyLeave")} data-tip={t("dailyLeave")}>
-                <span>{t("dailyLeave")}</span>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" aria-hidden="true">
-                    <path d="M6 6l12 12M18 6 6 18" />
-                </svg>
-            </LeaveButton>
+            {leaveButton}
         </GoalBanner>
     );
 

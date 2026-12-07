@@ -29,7 +29,9 @@ const palm = (x: number, y: number, s: number, trunk = "#8a5a2b", leaf = "#2f8f4
   <circle cx="10" cy="-114" r="6" fill="#6e4520"/><circle cx="21" cy="-112" r="6" fill="#7b4f24"/>
 </g>`;
 
-export const BEACH_POSTCARDS: Postcard[] = [
+// Перші листівки серії - власні SVG. Нові пляжні листівки вже з картинок (BEACH_POSTCARDS нижче),
+// а ці лишаються, щоб зібрані й початі гравцями листівки показувались як були.
+export const LEGACY_POSTCARDS: Postcard[] = [
     {
         id: "sunset",
         svg: wrap(`
@@ -182,8 +184,22 @@ ${palm(250, 250, 1.1)}
     },
 ];
 
-// Святкова колода (арт згенеровано за промптом зі стилем гри, див. історію задачі).
+// Пляжна колода (арт за промптом зі стилем гри).
 const image = (id: string): Postcard => ({ id, image: `images/postcards/${id}.webp` });
+export const BEACH_POSTCARDS: Postcard[] = [
+    "beach_sunset",
+    "beach_lighthouse",
+    "beach_turtle",
+    "beach_castle",
+    "beach_crab",
+    "beach_hammock",
+    "beach_dolphins",
+    "beach_surfer",
+    "beach_icecream",
+    "beach_umbrella",
+].map(image);
+
+// Святкова колода (арт згенеровано за промптом зі стилем гри, див. історію задачі).
 export const XMAS_POSTCARDS: Postcard[] = [
     "xmas_cabin",
     "xmas_tree",
@@ -205,10 +221,21 @@ export const XMAS_POSTCARDS: Postcard[] = [
     "xmas_penguins",
     "xmas_fireplace",
     "xmas_window",
+    "xmas_bunny",
+    "xmas_carousel",
+    "xmas_globe",
+    "xmas_baking",
+    "xmas_lighthouse",
+    "xmas_hedgehog",
+    "xmas_balloons",
+    "xmas_aurora",
+    "xmas_toys",
+    "xmas_beach",
 ].map(image);
 
 export const DECKS: Record<PostcardDeck, Postcard[]> = { beach: BEACH_POSTCARDS, xmas: XMAS_POSTCARDS };
 
 export const deckOf = (id: string): PostcardDeck | null =>
     (Object.keys(DECKS) as PostcardDeck[]).find((deck) => DECKS[deck].some((card) => card.id === id)) ?? null;
-export const findPostcard = (id: string): Postcard | undefined => DECKS.beach.find((c) => c.id === id) ?? DECKS.xmas.find((c) => c.id === id);
+export const findPostcard = (id: string): Postcard | undefined =>
+    [...DECKS.beach, ...DECKS.xmas, ...LEGACY_POSTCARDS].find((card) => card.id === id);

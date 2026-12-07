@@ -1,5 +1,6 @@
 "use client";
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import styled, { css, keyframes } from "styled-components";
 import { GameButton } from "@game/components/GameButton";
 import { ResultPopup, RewardBase, rewardsSince, snapshotRewards, type RoundSummary } from "@game/components/ResultPopup";
@@ -15,9 +16,12 @@ import { DailyMode, getDailyRun, setDailyRun, type DailyTemplate } from "@game/l
 import { earnCoins, spendCoins, useWallet } from "@game/lib/wallet";
 import { watchRewardedAd } from "@game/lib/adTracking";
 import { useT } from "@game/lib/i18n";
+import { DECKS, LEGACY_POSTCARDS, type Postcard, type PostcardDeck } from "@game/lib/postcards";
 import { assetUrl } from "@game/lib/assets";
 import {
+    ALBUM_BONUS,
     SERIES_CARD_COINS,
+    collectedIds,
     SERIES_CONTINUE_PRICE,
     SERIES_HEARTS,
     SERIES_STEPS,
@@ -41,7 +45,10 @@ const AUTO_NEXT_SECONDS = 5;
 
 const svgUrl = (svg: string) => `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
 
-export const postcardName = (card: number, t: T): string => t(`postcard_${postcardOf(card).id}` as Parameters<T>[0]);
+const postcardNameById = (id: string, t: T): string => t(`postcard_${id}` as Parameters<T>[0]);
+export const postcardName = (card: number, t: T): string => postcardNameById(postcardOf(card).id, t);
+
+const postcardSrc = (postcard: Postcard): string => (postcard.image ? `url("${assetUrl(postcard.image)}")` : svgUrl(postcard.svg ?? ""));
 
 // Короткий опис суперника: поле · модифікатор · бот.
 export const stepSpec = (template: DailyTemplate, t: T): string =>
@@ -137,7 +144,7 @@ export const PostcardView: React.FC<{ card: number; opened: number; size?: numbe
     // Підписка на прогрес: малюнок ще не почата листівки змінюється, коли починається/закінчується івент.
     const series = useSeries();
     const postcard = postcardOf(card, series);
-    const src = useMemo(() => (postcard.image ? `url("${assetUrl(postcard.image)}")` : svgUrl(postcard.svg ?? "")), [postcard]);
+    const src = useMemo(() => postcardSrc(postcard), [postcard]);
     const openCells = new Set(revealOrder(card).slice(0, opened));
     const small = size < 100;
     return (
@@ -192,12 +199,12 @@ const SideBox = styled.div`
     flex-direction: column;
     align-items: center;
     gap: 8px;
-    padding: 10px;
-    border-radius: 18px;
+    padding: 12px;
+    border-radius: 20px;
     background: rgba(255, 246, 230, 0.92);
     box-shadow: 0 8px 18px rgba(70, 40, 10, 0.18);
     color: #4a2c0c;
-    font-size: 13px;
+    font-size: 16px;
     font-weight: 800;
     text-align: center;
 `;
@@ -207,11 +214,11 @@ export const SeriesBoardPanel: React.FC = () => {
     const s = useSeries();
     return (
         <SideBox>
-            <PostcardView card={s.card} opened={s.opened} size={108} label={postcardName(s.card, t)} />
+            <PostcardView card={s.card} opened={s.opened} size={190} label={postcardName(s.card, t)} />
             <span>
                 {s.opened} / {SERIES_STEPS}
             </span>
-            <Hearts n={s.hearts} size={18} />
+            <Hearts n={s.hearts} size={22} />
         </SideBox>
     );
 };
@@ -255,11 +262,13 @@ const NextOpp = styled.div`
     color: #6a4520;
 `;
 
-const Gallery = styled.div`
-    display: flex;
-    flex-wrap: wrap;
+// --- альбом листівок ---
+
+const AlbumGrid = styled.div`
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
     gap: 8px;
-    align-items: center;
+    margin: 8px 0 16px;
 
     & > button {
         padding: 0;
@@ -267,18 +276,129 @@ const Gallery = styled.div`
         background: none;
         cursor: pointer;
         border-radius: 8px;
+        display: flex;
+        justify-content: center;
     }
 `;
+
+const Locked = styled.div`
+    width: 64px;
+    height: 64px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(150deg, #f3d9a4, #e2bd78);
+    box-shadow: inset 0 -3px 0 rgba(150, 100, 40, 0.35);
+    color: rgba(120, 78, 30, 0.5);
+    font-size: 24px;
+    font-weight: 900;
+`;
+
+const AlbumHead = styled.div`
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    text-align: left;
+
+    h3 {
+        margin: 0;
+        font-size: 17px;
+    }
+`;
+
+const AlbumScroll = styled.div`
+    max-height: min(calc(100dvh - 220px), 560px);
+    overflow-y: auto;
+    padding-right: 4px;
+`;
+
+// Готовий малюнок листівки (без накриттів) - для альбому.
+const PostcardPicture: React.FC<{ postcard: Postcard; size: number; label?: string }> = ({ postcard, size, label }) => (
+    <Frame $size={size} role="img" aria-label={label}>
+        <Picture $src={postcardSrc(postcard)} />
+    </Frame>
+);
+
+const ALBUM_TITLE: Record<PostcardDeck, "seriesAlbumXmas" | "seriesAlbumBeach"> = { xmas: "seriesAlbumXmas", beach: "seriesAlbumBeach" };
+
+export const SeriesAlbum: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+    const t = useT();
+    const s = useSeries();
+    const season = useSeriesSeason();
+    const [view, setView] = useState<Postcard | null>(null);
+    const got = collectedIds(s);
+    // Колода сезону - першою. Старі (SVG) листівки - у пляжному розділі, лише якщо зібрані.
+    const decks: PostcardDeck[] = season === "xmas" ? ["xmas", "beach"] : ["beach", "xmas"];
+    const cardsOf = (deck: PostcardDeck) => (deck === "beach" ? [...DECKS.beach, ...LEGACY_POSTCARDS.filter((card) => got.has(card.id))] : DECKS[deck]);
+    // У body: усередині прокручуваної панелі меню fixed-вікно центрувалось би по панелі (і ховалось під вкладками).
+    return createPortal(
+        <>
+            <Overlay onClick={onClose} style={{ zIndex: 1600 }} />
+            <ModalCard role="dialog" aria-modal="true" aria-labelledby="series-album-title" style={{ zIndex: 1601, textAlign: "center" }}>
+                <ModalCloseButton type="button" onClick={onClose} aria-label={t("close")}>
+                    <IconClose size={16} />
+                </ModalCloseButton>
+                <h2 id="series-album-title" style={{ margin: "0 40px 12px" }}>
+                    {t("seriesAlbum")}
+                </h2>
+                <AlbumScroll>
+                    {decks.map((deck) => {
+                        const cards = cardsOf(deck);
+                        const n = DECKS[deck].filter((card) => got.has(card.id)).length;
+                        return (
+                            <section key={deck}>
+                                <AlbumHead>
+                                    <h3>{t(ALBUM_TITLE[deck])}</h3>
+                                    <Muted>{t("seriesAlbumProgress", { n: String(n), total: String(DECKS[deck].length) })}</Muted>
+                                </AlbumHead>
+                                <AlbumGrid>
+                                    {cards.map((card) =>
+                                        got.has(card.id) ? (
+                                            <button key={card.id} type="button" onClick={() => setView(card)} title={postcardNameById(card.id, t)}>
+                                                <PostcardPicture postcard={card} size={64} label={postcardNameById(card.id, t)} />
+                                            </button>
+                                        ) : (
+                                            <Locked key={card.id} aria-label={t("seriesAlbumLocked")} title={t("seriesAlbumLocked")}>
+                                                ?
+                                            </Locked>
+                                        )
+                                    )}
+                                </AlbumGrid>
+                            </section>
+                        );
+                    })}
+                </AlbumScroll>
+            </ModalCard>
+            {view && (
+                <>
+                    <Overlay onClick={() => setView(null)} style={{ zIndex: 1602 }} />
+                    <ModalCard role="dialog" aria-modal="true" aria-label={postcardNameById(view.id, t)} style={{ zIndex: 1603, textAlign: "center" }}>
+                        <ModalCloseButton type="button" onClick={() => setView(null)} aria-label={t("close")}>
+                            <IconClose size={16} />
+                        </ModalCloseButton>
+                        <h2 style={{ margin: "0 40px 14px" }}>{postcardNameById(view.id, t)}</h2>
+                        <div style={{ display: "flex", justifyContent: "center" }}>
+                            <PostcardPicture postcard={view} size={280} />
+                        </div>
+                    </ModalCard>
+                </>
+            )}
+        </>,
+        document.body
+    );
+};
 
 export const SeriesHomeCard: React.FC<{ onPlay: (mode: DailyMode) => void }> = ({ onPlay }) => {
     const t = useT();
     const season = useSeriesSeason();
     const s = useSeries();
-    const [viewCard, setViewCard] = useState<number | null>(null);
+    const [album, setAlbum] = useState(false);
     const next = seriesStep(s.card, s.opened);
     const started = s.opened > 0 || s.card > 0;
-    // Зібрані листівки (номер листівки = скільки вже зібрано); показуємо останні шість.
-    const collected = Array.from({ length: Math.min(s.card, 6) }, (_, i) => s.card - 1 - i);
+    const seasonDeck = DECKS[season];
+    const got = collectedIds(s);
+    const seasonGot = seasonDeck.filter((card) => got.has(card.id)).length;
     return (
         <SeriesCardRoot aria-labelledby="home-series">
             <Spread style={{ flexWrap: "nowrap" }}>
@@ -311,30 +431,17 @@ export const SeriesHomeCard: React.FC<{ onPlay: (mode: DailyMode) => void }> = (
             >
                 {started ? t("seriesContinue") : t("seriesPlay")}
             </GameButton>
-            {collected.length > 0 && (
-                <Gallery aria-label={t("seriesCollection", { n: String(s.card) })}>
-                    <Muted>{t("seriesCollection", { n: String(s.card) })}</Muted>
-                    {collected.map((card) => (
-                        <button key={card} type="button" onClick={() => setViewCard(card)} aria-label={postcardName(card, t)} title={postcardName(card, t)}>
-                            <PostcardView card={card} opened={SERIES_STEPS} size={44} />
-                        </button>
-                    ))}
-                </Gallery>
-            )}
-            {viewCard !== null && (
-                <>
-                    <Overlay onClick={() => setViewCard(null)} style={{ zIndex: 1600 }} />
-                    <ModalCard role="dialog" aria-modal="true" aria-label={postcardName(viewCard, t)} style={{ zIndex: 1601, textAlign: "center" }}>
-                        <ModalCloseButton type="button" onClick={() => setViewCard(null)} aria-label={t("close")}>
-                            <IconClose size={16} />
-                        </ModalCloseButton>
-                        <h2 style={{ margin: "0 40px 14px" }}>{postcardName(viewCard, t)}</h2>
-                        <div style={{ display: "flex", justifyContent: "center" }}>
-                            <PostcardView card={viewCard} opened={SERIES_STEPS} size={280} />
-                        </div>
-                    </ModalCard>
-                </>
-            )}
+            <GameButton
+                size="md"
+                block
+                onClick={() => {
+                    trackEvent("series_album_open", { collected: got.size });
+                    setAlbum(true);
+                }}
+            >
+                {t("seriesAlbumButton", { name: t(ALBUM_TITLE[season]), n: String(seasonGot), total: String(seasonDeck.length) })}
+            </GameButton>
+            {album && <SeriesAlbum onClose={() => setAlbum(false)} />}
         </SeriesCardRoot>
     );
 };
@@ -350,6 +457,14 @@ const ResultBox = styled.div`
     font-weight: 800;
 `;
 
+const AlbumDone = styled.span`
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: linear-gradient(150deg, #fff1b8, #ffd66b);
+    color: #6a3f0c;
+    font-size: 15px;
+`;
+
 const RescueActions = styled.div`
     display: flex;
     flex-direction: column;
@@ -359,7 +474,7 @@ const RescueActions = styled.div`
 
 type SeriesResult =
     | { view: "game"; result: "win" | "draw" | "lose"; card: number; opened: number; fresh: number | null; hearts: number; summary: RoundSummary }
-    | { view: "complete"; card: number; summary: RoundSummary }
+    | { view: "complete"; card: number; summary: RoundSummary; album: PostcardDeck | null }
     | { view: "lost"; card: number; opened: number };
 
 let gameBase: RewardBase = { coins: 0, xp: 0 };
@@ -399,7 +514,11 @@ export const SeriesResults: React.FC<{ onStart: (mode: DailyMode) => void; onMen
                 if (got.kind === "win" && got.complete) {
                     earnCoins(SERIES_CARD_COINS);
                     trackEvent("series_finished", { result: "complete", card: got.card });
-                    next = { view: "complete", card: got.card, summary: rewardsSince(gameBase, moves) };
+                    if (got.album) {
+                        earnCoins(ALBUM_BONUS);
+                        trackEvent("series_album_complete", { deck: got.album, card: got.card });
+                    }
+                    next = { view: "complete", card: got.card, summary: rewardsSince(gameBase, moves), album: got.album };
                 } else if (got.kind === "lose" && got.hearts === 0) {
                     next = { view: "lost", card: before.card, opened: before.opened };
                 } else {
@@ -522,7 +641,11 @@ export const SeriesResults: React.FC<{ onStart: (mode: DailyMode) => void; onMen
                     <ResultBox>
                         <PostcardView card={res.card} opened={SERIES_STEPS} size={190} label={postcardName(res.card, t)} />
                         <span>«{postcardName(res.card, t)}»</span>
-                        <span>{t("seriesCompleteText", { n: String(SERIES_CARD_COINS) })}</span>
+                        {res.album ? (
+                            <AlbumDone>{t("seriesAlbumBonus", { name: t(ALBUM_TITLE[res.album]), n: String(ALBUM_BONUS) })}</AlbumDone>
+                        ) : (
+                            <span>{t("seriesCompleteText", { n: String(SERIES_CARD_COINS) })}</span>
+                        )}
                     </ResultBox>
                 }
                 onClose={close}

@@ -6,7 +6,7 @@ import type { Modifier } from "@game/lib/modifiers";
 import { setModifierOverride } from "@game/lib/modifiers";
 import { DailyMode, DailyTemplate, nextRunId, setDailyRun, getDailyRun } from "@game/lib/daily";
 import { trackEvent } from "@game/lib/firebase";
-import { DECKS, Postcard, PostcardDeck, deckOf, findPostcard } from "@game/lib/postcards";
+import { DECKS, LEGACY_POSTCARDS, Postcard, PostcardDeck, deckOf, findPostcard } from "@game/lib/postcards";
 
 // «Пляжна серія»: 9 суперників поспіль, кожна перемога відкриває одну клітинку прихованої
 // листівки 3×3. 3 серця на листівку: поразка забирає серце, нічия - ні (суперника переграють).
@@ -20,6 +20,10 @@ export const SERIES_HEARTS = 3;
 export const SERIES_CONTINUE_PRICE = 100;
 // Нагорода за зібрану листівку (крім монет за кожну партію).
 export const SERIES_CARD_COINS = 100;
+// Бонус за всю колоду (альбом зібрано). Лише для колод, де всі листівки вже намальовано:
+// пляжну додати сюди, коли в ній будуть усі 30.
+export const ALBUM_BONUS = 1000;
+export const ALBUM_DECKS: PostcardDeck[] = ["xmas"];
 
 export type SeriesState = {
     // Номер листівки (0, 1, 2...) - скільки листівок уже зібрано.
@@ -30,6 +34,8 @@ export type SeriesState = {
     // Скільки клітинок поточної листівки відкрито (= скільки суперників переможено).
     opened: number;
     hearts: number;
+    // Колоди, за повний альбом яких бонус уже видано.
+    albums?: PostcardDeck[];
 };
 
 type Step = { mode: DailyMode; modifier: Modifier | null };
@@ -64,7 +70,8 @@ export const seriesStep = (card: number, index: number): DailyTemplate => {
     };
 };
 
-const legacyPostcard = (card: number): Postcard => DECKS.beach[card % DECKS.beach.length];
+// Прогрес до появи SeriesState.cards: листівки йшли по колу першої (SVG) колоди.
+const legacyPostcard = (card: number): Postcard => LEGACY_POSTCARDS[card % LEGACY_POSTCARDS.length];
 
 export const postcardOf = (card: number, s: SeriesState = state): Postcard => {
     const id = s.cards?.[card];
@@ -117,6 +124,7 @@ const sanitize = (raw: unknown): SeriesState => {
         opened: int(r.opened, 0, SERIES_STEPS - 1, 0),
         hearts: int(r.hearts, 0, SERIES_HEARTS, SERIES_HEARTS),
         cards: Array.isArray(r.cards) ? r.cards.map((id) => (typeof id === "string" ? id : "")) : undefined,
+        albums: Array.isArray(r.albums) ? r.albums.filter((deck): deck is PostcardDeck => deck === "beach" || deck === "xmas") : undefined,
     };
 };
 
@@ -135,16 +143,23 @@ const reload = async () => {
 
 let season: PostcardDeck = "beach";
 
-// Малюнок для листівки, яку гравець ще не почав відкривати: наступний за колом у колоді сезону.
+// Id зібраних листівок (повторно зібрана - один раз).
+export const collectedIds = (s: SeriesState = state): Set<string> => new Set(Array.from({ length: s.card }, (_, i) => postcardOf(i, s).id));
+
+// Малюнок для листівки, яку гравець ще не почав відкривати: перша ще не зібрана листівка колоди сезону.
+// Святкову колоду зібрано всю - далі пляжні (теж незібрані). Зібрано все - колода сезону по колу.
 // Почату листівку (відкрита хоч одна клітинка) не міняємо - її дозбирують, навіть коли івент скінчився.
 const pickCurrentPostcard = () => {
     if (state.opened > 0) return;
-    const deck = DECKS[season];
-    const chosen = state.cards?.[state.card];
-    if (chosen && deckOf(chosen) === season) return;
-    const used = Array.from({ length: state.card }, (_, i) => postcardOf(i)).filter((card) => deckOf(card.id) === season).length;
+    const got = collectedIds();
+    const fresh = (deck: PostcardDeck) => DECKS[deck].find((card) => !got.has(card.id));
+    const target =
+        fresh(season) ??
+        (season !== "beach" ? fresh("beach") : undefined) ??
+        DECKS[season][Array.from({ length: state.card }, (_, i) => postcardOf(i)).filter((card) => deckOf(card.id) === season).length % DECKS[season].length];
+    if (state.cards?.[state.card] === target.id) return;
     const cards = Array.from({ length: state.card + 1 }, (_, i) => postcardOf(i).id);
-    cards[state.card] = deck[used % deck.length].id;
+    cards[state.card] = target.id;
     commit({ ...state, cards });
 };
 
@@ -204,7 +219,8 @@ export const useSeries = (): SeriesState =>
 
 export type SeriesOutcome =
     | { kind: "win"; cell: number; complete: false }
-    | { kind: "win"; cell: number; complete: true; card: number }
+    // album - цією листівкою зібрано всю колоду (бонус ALBUM_BONUS видає картка результату).
+    | { kind: "win"; cell: number; complete: true; card: number; album: PostcardDeck | null }
     | { kind: "draw" }
     | { kind: "lose"; hearts: number };
 
@@ -220,9 +236,14 @@ export const recordSeriesGame = (result: "win" | "draw" | "lose"): SeriesOutcome
     if (opened >= SERIES_STEPS) {
         const card = state.card;
         const cards = Array.from({ length: card + 1 }, (_, i) => postcardOf(i).id);
-        commit({ card: card + 1, opened: 0, hearts: SERIES_HEARTS, cards });
+        const next: SeriesState = { ...state, card: card + 1, opened: 0, hearts: SERIES_HEARTS, cards };
+        const deck = deckOf(cards[card]);
+        const got = collectedIds(next);
+        const album =
+            deck && ALBUM_DECKS.includes(deck) && !next.albums?.includes(deck) && DECKS[deck].every((item) => got.has(item.id)) ? deck : null;
+        commit(album ? { ...next, albums: [...(next.albums ?? []), album] } : next);
         pickCurrentPostcard();
-        return { kind: "win", cell, complete: true, card };
+        return { kind: "win", cell, complete: true, card, album };
     }
     commit({ ...state, opened });
     return { kind: "win", cell, complete: false };
