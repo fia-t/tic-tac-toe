@@ -28,7 +28,7 @@ import { useT } from "@game/lib/i18n";
 import { DIFFICULTIES, Difficulty, setDifficulty, useDifficulty } from "@game/lib/difficulty";
 import { dayOfYear, endDailyRun, nextRunId, setDailyRun, useDailyRun } from "@game/lib/daily";
 import { SERIES_STEPS, seriesTitleKey, startSeriesGame, useSeries, useSeriesSeason } from "@game/lib/series";
-import { Hearts, SeriesBoardPanel, postcardName } from "@game/components/SeriesPlay";
+import { Hearts, SeriesBoardPanel, SeriesTaskCard, postcardName } from "@game/components/SeriesPlay";
 import { GameModeKey, MODIFIERS_BY_MODE, Modifier, TIMER_SECONDS, effectiveModifier, setModifier, useModifierChoice, weeklyModifier } from "@game/lib/modifiers";
 
 // Екран партії проти бота, спільний для 3×3, 5×5 і гіга-поля (на сайті - так само, як у грі з новини):
@@ -703,6 +703,29 @@ const SeriesSide = styled.div`
         top: 50%;
         transform: translateY(-50%);
         z-index: 2;
+    }
+`;
+
+// Завдання серії поруч із листівкою: ліворуч і нижче від неї; якщо зліва не вміщається -
+// під листівкою (data-stack виставляє GameScreen).
+const TaskSpot = styled.div`
+    position: absolute;
+    right: calc(100% + 22px);
+    top: 56%;
+
+    &[data-stack] {
+        position: static;
+        width: fit-content;
+        margin: 22px auto 0;
+    }
+`;
+
+// Папірець завдання в смузі - лише там, де картки біля поля немає (SeriesSide від 800px).
+const BarTask = styled.div`
+    display: contents;
+
+    @media (min-width: 800px) {
+        display: none;
     }
 `;
 
@@ -2197,7 +2220,19 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         </TaskNote>
     );
     // Виклик дня / рівень кампанії: ціль і "Звичайна гра" - на місці виборів бота й модифікатора.
-    const goalBanner = seriesRun ? seriesTask : (
+    const taskSpot = useRef<HTMLDivElement>(null);
+    useLayoutEffect(() => {
+        const spot = taskSpot.current;
+        if (!spot) return;
+        const place = () => {
+            spot.removeAttribute("data-stack");
+            if (spot.getBoundingClientRect().left < 8) spot.setAttribute("data-stack", "");
+        };
+        place();
+        window.addEventListener("resize", place);
+        return () => window.removeEventListener("resize", place);
+    }, [seriesRun]);
+    const goalBanner = seriesRun ? <BarTask>{seriesTask}</BarTask> : (
         <GoalBanner>
             <span data-goal-text title={goal}>
                 {goal}
@@ -2592,6 +2627,9 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                 {seriesRun && !embed && (
                     <SeriesSide>
                         <SeriesBoardPanel />
+                        <TaskSpot ref={taskSpot}>
+                            <SeriesTaskCard onLeave={endDailyRun} leaveLabel={t("dailyLeave")} />
+                        </TaskSpot>
                     </SeriesSide>
                 )}
                 {(quick || seriesRun) && !online &&

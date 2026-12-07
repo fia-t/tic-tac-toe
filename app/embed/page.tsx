@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { EmbedEntry } from "@/app/components/EmbedEntry";
+import { EmbedEntry, EmbedFromLocation } from "@/app/components/EmbedEntry";
 import { Container } from "@game/components/gameStyles";
 
 // Гра для iframe на сторінці новини: /embed?skin=<id теми>. Посилання копіюється в адмінці
@@ -14,6 +14,15 @@ type EmbedPageProps = {
 };
 
 export default async function EmbedPage({ searchParams }: EmbedPageProps) {
+    // Статична збірка (Cloudflare): ?skin= читається вже в браузері. На Vercel (гра в новині) - як було.
+    if (process.env.CF_EXPORT === "1")
+        return (
+            <main style={{ height: "100%" }}>
+                <Container>
+                    <EmbedFromLocation />
+                </Container>
+            </main>
+        );
     const { skin } = await searchParams;
     // Той самий ігровий контейнер (фон-пляж, висота екрана), що й на головній (app/page.tsx).
     return (

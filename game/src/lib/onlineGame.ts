@@ -11,7 +11,7 @@ import {
     Timestamp,
     Unsubscribe,
 } from "firebase/firestore";
-import { signInAnonymously, onAuthStateChanged } from "firebase/auth";
+import { signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "firebase/auth";
 import { getFirebaseAuth, getFirebaseDb, trackEvent } from "@game/lib/firebase";
 import { CLASSIC_THEME, getActiveThemes } from "@game/lib/themes";
 import { getEquippedSkinId } from "@game/lib/wallet";
@@ -145,10 +145,38 @@ const roomsCollection = "rooms";
 const generateRoomId = (): string =>
     Array.from({ length: ROOM_ID_LENGTH }, () => ROOM_ID_ALPHABET[Math.floor(Math.random() * ROOM_ID_ALPHABET.length)]).join("");
 
-export const ensureAnonymousUser = (): Promise<string> => {
-    const auth = getFirebaseAuth();
-    if (auth.currentUser) return Promise.resolve(auth.currentUser.uid);
+// Перенесення входу зі старої адреси сайту (public/save-transfer.js кладе refresh token сюди):
+// сервер (Cloudflare worker, /api/auth/transfer) обмінює його на custom token для того самого
+// uid - рейтинг і місце в лідерборді лишаються гравцю. Лише на сайті; невдача - звичайний вхід.
+const AUTH_TRANSFER_KEY = "ttt-auth-transfer";
 
+const takeAuthTransfer = async (): Promise<string | null> => {
+    if (process.env.GAME_TARGET) return null;
+    let refreshToken: string | null = null;
+    try {
+        refreshToken = localStorage.getItem(AUTH_TRANSFER_KEY);
+        if (refreshToken) localStorage.removeItem(AUTH_TRANSFER_KEY);
+    } catch {
+        return null;
+    }
+    if (!refreshToken) return null;
+    try {
+        const res = await fetch("/api/auth/transfer", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ refreshToken }),
+        });
+        if (!res.ok) return null;
+        const { customToken } = (await res.json()) as { customToken?: string };
+        if (!customToken) return null;
+        return (await signInWithCustomToken(getFirebaseAuth(), customToken)).user.uid;
+    } catch {
+        return null;
+    }
+};
+
+const waitForAuthUser = (): Promise<string> => {
+    const auth = getFirebaseAuth();
     return new Promise((resolve, reject) => {
         const unsubscribe = onAuthStateChanged(
             auth,
@@ -165,6 +193,18 @@ export const ensureAnonymousUser = (): Promise<string> => {
             reject
         );
     });
+};
+
+let pendingUser: Promise<string> | null = null;
+
+export const ensureAnonymousUser = (): Promise<string> => {
+    const auth = getFirebaseAuth();
+    if (auth.currentUser && !pendingUser) return Promise.resolve(auth.currentUser.uid);
+    // Один вхід на всіх, хто питає одночасно (присутність, лідерборд, матч).
+    pendingUser ??= (async () => (await takeAuthTransfer()) ?? (await waitForAuthUser()))().finally(() => {
+        pendingUser = null;
+    });
+    return pendingUser;
 };
 
 const expiresAtTimestamp = () => Timestamp.fromMillis(Date.now() + ROOM_TTL_MS);

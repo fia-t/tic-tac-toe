@@ -15,7 +15,9 @@
     "game:build:playgama": "vite build --config game/vite.config.ts --mode playgama",
     "game:build:itch": "vite build --config game/vite.config.ts --mode itch",
     "game:preview": "vite preview --config game/vite.config.ts --mode portal",
-    "game:typecheck": "tsc -p game/tsconfig.json"
+    "game:typecheck": "tsc -p game/tsconfig.json",
+    "cloudflare": "node scripts/build-cloudflare.cjs",
+    "cloudflare:deploy": "node scripts/build-cloudflare.cjs && npx wrangler@4 deploy --config dist/cloudflare/wrangler.jsonc"
   },
   "dependencies": {
     "@fontsource/lilita-one": "^5.3.0",

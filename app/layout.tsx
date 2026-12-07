@@ -62,6 +62,9 @@ export default function RootLayout({
     // data-lang (шрифт заголовків за мовою) виставляє i18n гри ще до гідратації.
     <html lang="en" suppressHydrationWarning>
       <head>
+        {/* Прогрес зі старої адреси (#ttt-save=…) - до коду гри; див. public/save-transfer.js */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
+        <script src="/save-transfer.js" />
         <JsonLd data={organizationJsonLd()} />
         <JsonLd data={webApplicationJsonLd()} />
       </head>

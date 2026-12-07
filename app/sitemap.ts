@@ -4,6 +4,9 @@ import { blogPosts } from "@/app/lib/blog/posts";
 
 // Next.js App Router генерує /sitemap.xml із цього файлу автоматично -
 // офіційна заміна ручного static sitemap.xml (MetadataRoute.Sitemap API).
+// Статична (і для статичної збірки Cloudflare, output: "export").
+export const dynamic = "force-static";
+
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
   const staticRoutes = [

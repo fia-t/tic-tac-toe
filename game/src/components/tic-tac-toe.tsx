@@ -319,11 +319,11 @@ export const TicTacToe = ({ onRoomReady, onBeforeFriendOpen, onReady, getShareLi
     }, [runId]);
 
     // Монетка "хто ходить першим" - на початку кожної звичайної партії 3×3 з ботом. Без неї:
-    // виклик дня й кампанія (головоломки з ходом гравця), гра з новини, перша партія новачка (туторіал).
+    // і в серії (там монетка теж вирішує, хто перший). Без неї: виклик дня й кампанія (головоломки з ходом гравця), гра з новини, перша партія новачка (туторіал).
     const freshBoard = winner === null && !isNoWinner && board.every((row) => row.every((cell) => cell === null));
     const coin = useBotCoinToss(
         round,
-        gameMode === "traditional" && onGameScreen && themeReady && !dailyActive && !embed && !isNewPlayer && freshBoard,
+        gameMode === "traditional" && onGameScreen && themeReady && (!dailyActive || dailyRun?.kind === "series") && !embed && !isNewPlayer && freshBoard,
         () => (ruleMode ? ruleAiReply(board, hist) : aiReply(board))
     );
 

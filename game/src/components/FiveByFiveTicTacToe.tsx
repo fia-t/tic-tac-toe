@@ -288,7 +288,7 @@ export const FiveByFiveTicTacToe: React.FC<FiveByFiveProps> = ({
 
     // Монетка "хто ходить першим" - на початку кожної звичайної партії (без виклику дня/кампанії й новини).
     const freshBoard = !isGameOver && hist.moves === 0 && !board.some((row) => row.some((cell) => cell === playerMarker || cell === aiMarker));
-    const coin = useBotCoinToss(round, themeReady && !getDailyRun() && !isEmbed() && freshBoard, () =>
+    const coin = useBotCoinToss(round, themeReady && (!getDailyRun() || getDailyRun()?.kind === "series") && !isEmbed() && freshBoard, () =>
         ruleMode ? ruleAiReply(board, hist, mole) : aiReply(board)
     );
 

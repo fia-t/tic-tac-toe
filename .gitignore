@@ -16,6 +16,11 @@
 # next.js
 /.next/
 /out/
+/.next-cf/
+
+# cloudflare (scripts/build-cloudflare.cjs)
+/dist/
+.wrangler/
 
 # production
 /build

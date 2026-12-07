@@ -2,6 +2,9 @@ import type { MetadataRoute } from "next";
 import { siteConfig } from "@/app/lib/seo/site-config";
 
 // Next.js App Router генерує /manifest.webmanifest із цього файлу автоматично.
+// Статична (і для статичної збірки Cloudflare, output: "export").
+export const dynamic = "force-static";
+
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: siteConfig.name,

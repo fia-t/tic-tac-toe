@@ -504,6 +504,7 @@ const uk = {
     // «Пляжна серія» (components/SeriesPlay.tsx)
     seriesTitle: "Пляжна серія",
     seriesTask: "Завдання: збери листівку",
+    seriesTaskLabel: "Завдання",
     seriesTitleXmas: "Святкова серія",
     seriesAlbum: "Альбом листівок",
     seriesAlbumXmas: "Святкова колекція",
@@ -1066,6 +1067,7 @@ const en: Record<Key, string> = {
     // «Пляжна серія» (components/SeriesPlay.tsx)
     seriesTitle: "Beach Series",
     seriesTask: "Task: collect the postcard",
+    seriesTaskLabel: "Task",
     seriesTitleXmas: "Holiday Series",
     seriesAlbum: "Postcard Album",
     seriesAlbumXmas: "Holiday Collection",

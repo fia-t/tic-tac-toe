@@ -307,7 +307,7 @@ export const DifficultTicTacToe: React.FC<DifficultProps> = ({
     // Монетка "хто ходить першим" - на початку кожної звичайної партії (без виклику дня/кампанії й
     // новини); поки відкриті правила Ultimate - чекає.
     const freshBoard = !isGameOver && boards.every((grid) => grid.every((row) => row.every((cell) => cell === null)));
-    const coin = useBotCoinToss(round, themeReady && !rules.open && !getDailyRun() && !isEmbed() && freshBoard, () =>
+    const coin = useBotCoinToss(round, themeReady && !rules.open && (!getDailyRun() || getDailyRun()?.kind === "series") && !isEmbed() && freshBoard, () =>
         aiReply(boards, miniResults, null)
     );
     const timerLeft = useMoveTimer(

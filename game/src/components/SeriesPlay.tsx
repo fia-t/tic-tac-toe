@@ -223,6 +223,172 @@ export const SeriesBoardPanel: React.FC = () => {
     );
 };
 
+// --- завдання серії: квадратний папірець, приколотий кнопкою (поруч із листівкою біля поля) ---
+
+// Наведення - папірець трохи погойдується на кнопці (навколо неї, зверху посередині).
+const taskSwing = keyframes`
+    0% { transform: rotate(-2deg); }
+    25% { transform: rotate(1.6deg); }
+    50% { transform: rotate(-3deg); }
+    75% { transform: rotate(-0.8deg); }
+    100% { transform: rotate(-2deg); }
+`;
+
+const TaskCardRoot = styled.div`
+    position: relative;
+    width: 176px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 26px 12px 14px;
+    border-radius: 6px;
+    background: linear-gradient(170deg, #fffdf7, #fbf1dc);
+    box-shadow:
+        0 10px 20px rgba(101, 72, 35, 0.22),
+        0 2px 0 rgba(190, 150, 90, 0.25);
+    color: #4a2c0c;
+    text-align: center;
+    transform: rotate(-2deg);
+    transform-origin: 50% 0;
+
+    &:hover {
+        animation: ${taskSwing} 1.1s ease-in-out;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        &:hover {
+            animation: none;
+        }
+    }
+
+    /* Загнутий нижній правий куточок паперу. */
+    &::after {
+        content: "";
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        width: 18px;
+        height: 18px;
+        border-radius: 0 0 6px 0;
+        background: linear-gradient(135deg, rgba(220, 190, 140, 0.55) 50%, transparent 50%);
+    }
+`;
+
+const TaskCardPin = styled.i`
+    position: absolute;
+    left: 50%;
+    top: -9px;
+    width: 22px;
+    height: 22px;
+    margin-left: -11px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ff8a7a, #d23a2a 55%, #9e2216);
+    box-shadow: 0 4px 4px rgba(80, 20, 10, 0.35);
+
+    &::after {
+        content: "";
+        position: absolute;
+        left: 5px;
+        top: 4px;
+        width: 7px;
+        height: 5px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.75);
+    }
+`;
+
+const TaskCorner = styled.button<{ $side: "left" | "right" }>`
+    position: absolute;
+    top: 8px;
+    ${({ $side }) => $side}: 8px;
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: #f1e2c4;
+    box-shadow: inset 0 -2px 0 rgba(150, 100, 40, 0.25);
+    color: #6a4520;
+    font-size: 15px;
+    font-weight: 900;
+    cursor: pointer;
+
+    &:hover {
+        background: #ead39f;
+    }
+`;
+
+const TaskHelp = styled.div`
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 8px);
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #4a2c0c;
+    color: #fff6e6;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    z-index: 3;
+    transform: rotate(2deg);
+`;
+
+const TaskLabel = styled.span`
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #a0743c;
+`;
+
+const TaskTitle = styled.b`
+    font-family: var(--font-heading);
+    font-size: 21px;
+    line-height: 1.1;
+    color: #4a2c0c;
+`;
+
+const TaskOpp = styled.span`
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 4px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #7a5326;
+`;
+
+export const SeriesTaskCard: React.FC<{ onLeave: () => void; leaveLabel: string }> = ({ onLeave, leaveLabel }) => {
+    const t = useT();
+    const s = useSeries();
+    const [help, setHelp] = useState(false);
+    const next = seriesStep(s.card, s.opened);
+    return (
+        <TaskCardRoot>
+            <TaskCardPin aria-hidden="true" />
+            <TaskCorner type="button" $side="left" aria-expanded={help} aria-label="?" onClick={() => setHelp((v) => !v)}>
+                ?
+            </TaskCorner>
+            <TaskCorner type="button" $side="right" aria-label={leaveLabel} title={leaveLabel} onClick={onLeave}>
+                <IconClose size={11} />
+            </TaskCorner>
+            <TaskLabel>{t("seriesTaskLabel")}</TaskLabel>
+            <TaskTitle>{postcardName(s.card, t)}</TaskTitle>
+            <TaskOpp title={stepSpec(next, t)}>
+                <ModIcon id={next.modifier ?? null} size={18} />
+                {t("seriesProgress", { n: String(s.opened + 1), total: String(SERIES_STEPS) })}
+            </TaskOpp>
+            <Hearts n={s.hearts} size={18} />
+            {help && <TaskHelp onClick={() => setHelp(false)}>{t("seriesHomeText")}</TaskHelp>}
+        </TaskCardRoot>
+    );
+};
+
 // --- картка серії на головній ---
 
 const SeriesCardRoot = styled(Card)`
@@ -264,11 +430,14 @@ const NextOpp = styled.div`
 
 // --- альбом листівок ---
 
-const AlbumGrid = styled.div`
+const ALBUM_GAP = 8;
+
+const AlbumGrid = styled.div<{ $cols: number; $tile: number }>`
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
-    gap: 8px;
-    margin: 8px 0 16px;
+    grid-template-columns: repeat(${({ $cols }) => $cols}, ${({ $tile }) => $tile}px);
+    justify-content: center;
+    gap: ${ALBUM_GAP}px;
+    margin: 8px 0 14px;
 
     & > button {
         padding: 0;
@@ -281,16 +450,16 @@ const AlbumGrid = styled.div`
     }
 `;
 
-const Locked = styled.div`
-    width: 64px;
-    height: 64px;
+const Locked = styled.div<{ $size: number }>`
+    width: ${({ $size }) => $size}px;
+    height: ${({ $size }) => $size}px;
     border-radius: 8px;
     display: grid;
     place-items: center;
     background: linear-gradient(150deg, #f3d9a4, #e2bd78);
     box-shadow: inset 0 -3px 0 rgba(150, 100, 40, 0.35);
     color: rgba(120, 78, 30, 0.5);
-    font-size: 24px;
+    font-size: ${({ $size }) => Math.round($size * 0.38)}px;
     font-weight: 900;
 `;
 
@@ -307,11 +476,39 @@ const AlbumHead = styled.div`
     }
 `;
 
-const AlbumScroll = styled.div`
-    max-height: min(calc(100dvh - 220px), 560px);
-    overflow-y: auto;
-    padding-right: 4px;
+// Широке вікно альбому: усі розділи видно одразу, без прокрутки (розмір плиток підбирає useAlbumLayout).
+const AlbumCard = styled(ModalCard)`
+    width: min(calc(100vw - 24px), 980px);
+    max-height: none;
+    overflow: visible;
 `;
+
+
+// Скільки колонок і якого розміру плитки, щоб усі розділи (rows - рядки при цій кількості
+// колонок) вмістились у вікно без прокрутки.
+const useAlbumLayout = (counts: number[]) => {
+    const measure = () => {
+        const vw = typeof window === "undefined" ? 1024 : window.innerWidth;
+        const vh = typeof window === "undefined" ? 768 : window.innerHeight;
+        const cols = vw >= 700 ? 10 : vw >= 420 ? 6 : 5;
+        const rows = counts.reduce((sum, n) => sum + Math.max(1, Math.ceil(n / cols)), 0);
+        const pad = vw <= 480 ? 36 : 48;
+        const byWidth = (Math.min(vw - 24, 980) - pad - (cols - 1) * ALBUM_GAP) / cols;
+        // Заголовок вікна, заголовки розділів і відступи - ~170px + ~40px на розділ.
+        const byHeight = (vh - 40 - 110 - counts.length * 46) / rows - ALBUM_GAP;
+        return { cols, tile: Math.floor(Math.max(34, Math.min(88, byWidth, byHeight))) };
+    };
+    const [layout, setLayout] = useState(measure);
+    const key = counts.join(",");
+    useEffect(() => {
+        const update = () => setLayout(measure());
+        update();
+        window.addEventListener("resize", update);
+        return () => window.removeEventListener("resize", update);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [key]);
+    return layout;
+};
 
 // Готовий малюнок листівки (без накриттів) - для альбому.
 const PostcardPicture: React.FC<{ postcard: Postcard; size: number; label?: string }> = ({ postcard, size, label }) => (
@@ -331,35 +528,35 @@ export const SeriesAlbum: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     // Колода сезону - першою. Старі (SVG) листівки - у пляжному розділі, лише якщо зібрані.
     const decks: PostcardDeck[] = season === "xmas" ? ["xmas", "beach"] : ["beach", "xmas"];
     const cardsOf = (deck: PostcardDeck) => (deck === "beach" ? [...DECKS.beach, ...LEGACY_POSTCARDS.filter((card) => got.has(card.id))] : DECKS[deck]);
+    const { cols, tile } = useAlbumLayout(decks.map((deck) => cardsOf(deck).length));
     // У body: усередині прокручуваної панелі меню fixed-вікно центрувалось би по панелі (і ховалось під вкладками).
     return createPortal(
         <>
             <Overlay onClick={onClose} style={{ zIndex: 1600 }} />
-            <ModalCard role="dialog" aria-modal="true" aria-labelledby="series-album-title" style={{ zIndex: 1601, textAlign: "center" }}>
+            <AlbumCard role="dialog" aria-modal="true" aria-labelledby="series-album-title" style={{ zIndex: 1601, textAlign: "center" }}>
                 <ModalCloseButton type="button" onClick={onClose} aria-label={t("close")}>
                     <IconClose size={16} />
                 </ModalCloseButton>
                 <h2 id="series-album-title" style={{ margin: "0 40px 12px" }}>
                     {t("seriesAlbum")}
                 </h2>
-                <AlbumScroll>
                     {decks.map((deck) => {
                         const cards = cardsOf(deck);
                         const n = DECKS[deck].filter((card) => got.has(card.id)).length;
                         return (
-                            <section key={deck}>
+                            <section key={deck} style={{ width: cols * tile + (cols - 1) * ALBUM_GAP, maxWidth: "100%", margin: "0 auto" }}>
                                 <AlbumHead>
                                     <h3>{t(ALBUM_TITLE[deck])}</h3>
                                     <Muted>{t("seriesAlbumProgress", { n: String(n), total: String(DECKS[deck].length) })}</Muted>
                                 </AlbumHead>
-                                <AlbumGrid>
+                                <AlbumGrid $cols={cols} $tile={tile}>
                                     {cards.map((card) =>
                                         got.has(card.id) ? (
                                             <button key={card.id} type="button" onClick={() => setView(card)} title={postcardNameById(card.id, t)}>
-                                                <PostcardPicture postcard={card} size={64} label={postcardNameById(card.id, t)} />
+                                                <PostcardPicture postcard={card} size={tile} label={postcardNameById(card.id, t)} />
                                             </button>
                                         ) : (
-                                            <Locked key={card.id} aria-label={t("seriesAlbumLocked")} title={t("seriesAlbumLocked")}>
+                                            <Locked key={card.id} $size={tile} aria-label={t("seriesAlbumLocked")} title={t("seriesAlbumLocked")}>
                                                 ?
                                             </Locked>
                                         )
@@ -368,8 +565,7 @@ export const SeriesAlbum: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                             </section>
                         );
                     })}
-                </AlbumScroll>
-            </ModalCard>
+            </AlbumCard>
             {view && (
                 <>
                     <Overlay onClick={() => setView(null)} style={{ zIndex: 1602 }} />

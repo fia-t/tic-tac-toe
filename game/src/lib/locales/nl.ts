@@ -6,6 +6,7 @@ const pack: LocalePack = {
         // «Пляжна серія» (components/SeriesPlay.tsx)
         seriesTitle: "Strandserie",
         seriesTask: "Opdracht: verzamel de kaart",
+        seriesTaskLabel: "Opdracht",
         seriesTitleXmas: "Feestserie",
         seriesAlbum: "Kaartenalbum",
         seriesAlbumXmas: "Feestcollectie",

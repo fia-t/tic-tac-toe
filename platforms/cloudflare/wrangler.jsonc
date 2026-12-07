@@ -1,0 +1,29 @@
+// Хрестики-нулики на Cloudflare: статичний сайт (dist/cloudflare/assets, збирає scripts/build-cloudflare.cjs)
+// і worker.ts для серверних маршрутів. Дані лишаються у Firebase (Firestore "tic-tac-toe", Auth, Storage).
+// Збірка й деплой: npm run cloudflare:deploy
+{
+  "name": "tictactoe",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // домен anytimegames.net - у цьому ж акаунті Cloudflare; DNS-запис і сертифікат Cloudflare робить сам
+  "routes": [{ "pattern": "tictactoe.anytimegames.net", "custom_domain": true }],
+  "vars": {
+    "SITE_URL": "https://tictactoe.anytimegames.net",
+    "FIREBASE_PROJECT_ID": "tic-tac-toe-22317",
+    "FIRESTORE_DATABASE_ID": "tic-tac-toe",
+    "FIREBASE_STORAGE_BUCKET": "tic-tac-toe-22317.firebasestorage.app",
+    "GITHUB_BUILD_REPO": "fia-t/tic-tac-toe",
+    "GITHUB_BUILD_REF": "main"
+    // FIREBASE_API_KEY (публічний ключ web-конфігу) дописує scripts/build-cloudflare.cjs з .env.local
+  },
+  "assets": {
+    "directory": "../../dist/cloudflare/assets",
+    "binding": "ASSETS",
+    // /about → about.html (так кладе файли статичний експорт Next)
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    // лише це йде через worker.ts; решта - статичні файли
+    "run_worker_first": ["/api/*", "/game", "/game/*", "/play", "/play/*"]
+  }
+}
