@@ -1,13 +1,13 @@
 "use client";
 import React, { useEffect, useMemo, useState } from "react";
 import styled from "styled-components";
-import { collection, getDocs, limit, orderBy, query, type Timestamp } from "firebase/firestore";
+import { collection, doc, getDocs, writeBatch, type Timestamp } from "firebase/firestore";
 import { getFirebaseDb } from "@game/lib/firebase";
 import type { PlayerRecord } from "@game/lib/players";
 import { CAMPAIGN_LEVELS } from "@game/lib/campaign";
 import { leagueFor } from "@game/lib/rating";
 import { ErrorText, TextInput } from "@game/components/onlineStyles";
-import { EmptyState, Section, StatCard, StatCardRow, StatLabel, StatValue, Table, TableWrap, Td, Th } from "@/app/admin/adminStyles";
+import { DangerButton, EmptyState, FilterBar, FilterButton, Section, StatCard, StatCardRow, StatLabel, StatValue, Table, TableWrap, Td, Th } from "@/app/admin/adminStyles";
 
 // Гравці: картки з players/{uid}, які пише сама гра (game/src/lib/players.ts) - на старті й
 // після кожної партії. Хто (ім'я або наше випадкове, акаунт порталу), де грав, коли востаннє
@@ -15,7 +15,18 @@ import { EmptyState, Section, StatCard, StatCardRow, StatLabel, StatValue, Table
 
 type Row = PlayerRecord & { id: string };
 
-const LIMIT = 500;
+// Гра на порталі/в новині QS - домен сторінки, у яку вбудована гра.
+const QS_HOST = "play.quartsoft.com";
+
+type SortKey = "name" | "hosts" | "lastPlayed" | "games";
+type HostFilter = "all" | "qs" | "notQs";
+const HOST_FILTERS: { id: HostFilter; label: string }[] = [
+    { id: "all", label: "Усі" },
+    { id: "qs", label: `Грали на ${QS_HOST}` },
+    { id: "notQs", label: `Не грали на ${QS_HOST}` },
+];
+
+const playedOnQs = (r: Row) => (r.hosts ?? []).includes(QS_HOST);
 const MAX_STARS = CAMPAIGN_LEVELS.length * 3;
 
 const SOURCE_LABEL: Record<string, string> = { site: "Сайт", embed: "Новини (iframe)", portal: "Портал", crazygames: "CrazyGames", poki: "Poki", itch: "itch.io", playgama: "Playgama" };
@@ -128,26 +139,95 @@ const Details = styled.div`
     }
 `;
 
+const SortTh = styled(Th)`
+    cursor: pointer;
+    user-select: none;
+
+    &:hover {
+        color: #4a2c0c;
+    }
+`;
+
 export const PlayersSection: React.FC = () => {
     const [rows, setRows] = useState<Row[] | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [open, setOpen] = useState<string | null>(null);
     const [search, setSearch] = useState("");
+    const [reload, setReload] = useState(0);
+    const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "lastPlayed", desc: true });
+    const [hostFilter, setHostFilter] = useState<HostFilter>("all");
+    const [selected, setSelected] = useState<Set<string>>(new Set());
+    const [deleting, setDeleting] = useState<string | null>(null);
 
     useEffect(() => {
-        getDocs(query(collection(getFirebaseDb(), "players"), orderBy("lastPlayed", "desc"), limit(LIMIT)))
+        // Усі картки (і старі без lastPlayed) - сортування й фільтри тут, у браузері.
+        getDocs(collection(getFirebaseDb(), "players"))
             .then((snap) => setRows(snap.docs.map((d) => ({ id: d.id, ...(d.data() as PlayerRecord) }))))
             .catch((err) => {
                 console.error("players", err);
                 setError("Не вдалося завантажити гравців. Перевірте, що опубліковано нові правила Firestore.");
             });
-    }, []);
+    }, [reload]);
 
     const filtered = useMemo(() => {
         const q = search.trim().toLowerCase();
-        if (!rows || !q) return rows ?? [];
-        return rows.filter((r) => r.name.toLowerCase().includes(q) || r.id.toLowerCase().includes(q) || (r.qsId ?? "").toLowerCase().includes(q));
-    }, [rows, search]);
+        const list = (rows ?? []).filter(
+            (r) =>
+                (hostFilter === "all" || (hostFilter === "qs") === playedOnQs(r)) &&
+                (!q || (r.name ?? "").toLowerCase().includes(q) || r.id.toLowerCase().includes(q) || (r.qsId ?? "").toLowerCase().includes(q))
+        );
+        const value = (r: Row): string | number =>
+            sort.key === "name"
+                ? (r.name || "").toLowerCase()
+                : sort.key === "hosts"
+                  ? (r.hosts ?? []).slice().sort().join(",")
+                  : sort.key === "games"
+                    ? (r.games ?? 0)
+                    : (toDate(r.lastPlayed)?.getTime() ?? 0);
+        return list.sort((a, b) => {
+            const x = value(a);
+            const y = value(b);
+            const order = x < y ? -1 : x > y ? 1 : 0;
+            return sort.desc ? -order : order;
+        });
+    }, [rows, search, hostFilter, sort]);
+
+    const sortBy = (key: SortKey) => setSort((prev) => ({ key, desc: prev.key === key ? !prev.desc : key !== "name" && key !== "hosts" }));
+    const arrow = (key: SortKey) => (sort.key === key ? (sort.desc ? " ▼" : " ▲") : "");
+    const toggle = (id: string) =>
+        setSelected((prev) => {
+            const next = new Set(prev);
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
+            return next;
+        });
+    const allShown = filtered.length > 0 && filtered.every((r) => selected.has(r.id));
+    const toggleAll = () => setSelected(allShown ? new Set() : new Set(filtered.map((r) => r.id)));
+
+    // Видалити вибрані картки (лише картки розділу: рейтинг і лідерборд не чіпаються; хто зайде
+    // в гру знову - отримає нову картку).
+    const removeSelected = async () => {
+        const ids = [...selected];
+        if (!ids.length || !window.confirm(`Видалити ${ids.length} гравців? Відновити їх не можна.`)) return;
+        const db = getFirebaseDb();
+        let done = 0;
+        try {
+            for (let i = 0; i < ids.length; i += 400) {
+                const batch = writeBatch(db);
+                for (const id of ids.slice(i, i + 400)) batch.delete(doc(db, "players", id));
+                await batch.commit();
+                done += Math.min(400, ids.length - i);
+                setDeleting(`Видалено ${done} з ${ids.length}...`);
+            }
+            setSelected(new Set());
+            setReload((n) => n + 1);
+        } catch (err) {
+            console.error("players delete", err);
+            window.alert(`Помилка після ${done} видалених. Спробуйте ще раз.`);
+        } finally {
+            setDeleting(null);
+        }
+    };
 
     const stats = useMemo(() => {
         const list = rows ?? [];
@@ -166,7 +246,7 @@ export const PlayersSection: React.FC = () => {
             <StatCardRow>
                 <StatCard>
                     <StatValue>{stats.total}</StatValue>
-                    <StatLabel>гравців{rows && rows.length >= LIMIT ? ` (останні ${LIMIT})` : ""}</StatLabel>
+                    <StatLabel>гравців</StatLabel>
                 </StatCard>
                 <StatCard>
                     <StatValue>{stats.day}</StatValue>
@@ -182,7 +262,21 @@ export const PlayersSection: React.FC = () => {
                 </StatCard>
             </StatCardRow>
 
-            <TextInput placeholder="Пошук за іменем або ID" value={search} onChange={(e) => setSearch(e.target.value)} style={{ margin: "14px 0" }} />
+            <TextInput placeholder="Пошук за іменем або ID" value={search} onChange={(e) => setSearch(e.target.value)} style={{ margin: "14px 0 10px" }} />
+
+            <FilterBar style={{ alignItems: "center", marginBottom: 10 }}>
+                {HOST_FILTERS.map((item) => (
+                    <FilterButton key={item.id} type="button" $active={hostFilter === item.id} onClick={() => setHostFilter(item.id)}>
+                        {item.label}
+                    </FilterButton>
+                ))}
+                <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 10 }}>
+                    {selected.size > 0 && <span>Вибрано: {selected.size}</span>}
+                    <DangerButton type="button" onClick={removeSelected} disabled={selected.size === 0 || deleting !== null}>
+                        {deleting ?? `Видалити вибраних${selected.size ? ` (${selected.size})` : ""}`}
+                    </DangerButton>
+                </span>
+            </FilterBar>
 
             {error && <ErrorText>{error}</ErrorText>}
             {!error && rows === null && <EmptyState>Завантаження...</EmptyState>}
@@ -195,10 +289,13 @@ export const PlayersSection: React.FC = () => {
                     <Table>
                         <thead>
                             <tr>
-                                <Th>Гравець</Th>
-                                <Th>Де грав</Th>
-                                <Th>Остання гра</Th>
-                                <Th>Партій</Th>
+                                <Th style={{ width: 30 }}>
+                                    <input type="checkbox" checked={allShown} onChange={toggleAll} aria-label="Вибрати всіх показаних" />
+                                </Th>
+                                <SortTh onClick={() => sortBy("name")}>Гравець{arrow("name")}</SortTh>
+                                <SortTh onClick={() => sortBy("hosts")}>Де грав{arrow("hosts")}</SortTh>
+                                <SortTh onClick={() => sortBy("lastPlayed")}>Остання гра{arrow("lastPlayed")}</SortTh>
+                                <SortTh onClick={() => sortBy("games")}>Партій{arrow("games")}</SortTh>
                             </tr>
                         </thead>
                         <tbody>
@@ -209,6 +306,9 @@ export const PlayersSection: React.FC = () => {
                                 return (
                                     <React.Fragment key={r.id}>
                                         <RowButton $open={isOpen} onClick={() => setOpen(isOpen ? null : r.id)}>
+                                            <Td onClick={(e) => e.stopPropagation()}>
+                                                <input type="checkbox" checked={selected.has(r.id)} onChange={() => toggle(r.id)} aria-label="Вибрати гравця" />
+                                            </Td>
                                             <Td>
                                                 <Caret $open={isOpen}>▸</Caret>
                                                 <Id>{r.qsId ? `qs-${r.qsId.slice(0, 5)}` : r.id.slice(0, 8)}</Id>
@@ -237,7 +337,7 @@ export const PlayersSection: React.FC = () => {
                                         </RowButton>
                                         {isOpen && (
                                             <tr>
-                                                <Td colSpan={4}>
+                                                <Td colSpan={5}>
                                                     <Details>
                                                         <div>
                                                             <b>ID</b>
