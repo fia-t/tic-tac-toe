@@ -2,7 +2,7 @@
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import styled, { css, keyframes } from "styled-components";
-import { winterIciclesTop } from "@game/components/themeFxStyles";
+import { WINTER, winterIciclesTop } from "@game/components/themeFxStyles";
 import { GameButton } from "@game/components/GameButton";
 import { ResultPopup, RewardBase, rewardsSince, snapshotRewards, type RoundSummary } from "@game/components/ResultPopup";
 import { RewardedAdContext } from "@game/components/GameScreen";
@@ -398,12 +398,12 @@ const MiniNote = styled.div<{ $tilt: number }>`
 
 const MiniTask = styled(MiniNote)`
     flex: 1 1 0;
-    ${winterIciclesTop("right")}
+    ${winterIciclesTop("left")}
 `;
 
 const MiniCard = styled(MiniNote)`
-    flex: 0 0 auto;
-    ${winterIciclesTop("left")}
+    flex: 1 1 0;
+    ${winterIciclesTop("right")}
 `;
 
 const MiniTitle = styled.b`
@@ -509,6 +509,20 @@ const TaskCardPin = styled.i`
     border-radius: 50%;
     background: radial-gradient(circle at 35% 30%, #ff8a7a, #d23a2a 55%, #9e2216);
     box-shadow: 0 4px 4px rgba(80, 20, 10, 0.35);
+
+    /* Зимова тема: голівку кнопки присипало снігом. */
+    ${WINTER} &::before {
+        content: "";
+        position: absolute;
+        left: -2px;
+        right: -2px;
+        top: -4px;
+        height: 11px;
+        border-radius: 60% 50% 45% 55% / 80% 80% 40% 40%;
+        background: radial-gradient(circle at 40% 35%, #ffffff, #eef8ff 60%, #d3ebfb);
+        box-shadow: 0 1px 1px rgba(60, 120, 170, 0.35);
+        z-index: 1;
+    }
 
     &::after {
         content: "";
