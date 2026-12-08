@@ -158,13 +158,16 @@ export default function App() {
         // показується після кінця серії (листівку зібрано / серця скінчились), перед наступною грою.
         let seriesAdDue = false;
         // Початок партії: якщо настала черга - спершу реклама (геймплей стоїть), потім гра.
+        // Playgama: частоту тримає Bridge, а кваліфікація рахує показів на гру (ціль 0,5) - там реклама
+        // і новачку (з другої партії), і в серії - перед кожним наступним суперником.
+        const playgama = sdkTarget === "playgama";
         const midgameDue = () =>
             seriesAdDue ||
-            (!isSeriesRun() &&
+            ((playgama || !isSeriesRun()) &&
             gamesSinceAd.current > 0 &&
             Date.now() - lastAdAt.current >= MIDGAME_INTERVAL_MS &&
             // Новачок: до цієї сесії не зіграв жодної партії (лічильник профілю включає й партії сесії).
-            getProfile().stats.games - sessionGames.current > 0);
+            (playgama || getProfile().stats.games - sessionGames.current > 0));
         const startGameplay = () => {
             if (!midgameDue()) {
                 lifecycle.setGameplay(true);

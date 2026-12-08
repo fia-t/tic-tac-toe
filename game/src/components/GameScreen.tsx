@@ -2179,8 +2179,16 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         const side = spot.parentElement;
         const place = () => {
             if (side) side.style.transform = "";
+            spot.style.transform = "";
             spot.removeAttribute("data-stack");
-            if (spot.getBoundingClientRect().left < 8) spot.setAttribute("data-stack", "");
+            if (spot.getBoundingClientRect().left < 8) {
+                spot.setAttribute("data-stack", "");
+                // Під листівкою - теж по діагоналі: зсуваємо вліво, скільки дозволяє місце
+                // (до половини ширини папірця, з відступом від краю).
+                const r = spot.getBoundingClientRect();
+                const shift = Math.max(0, Math.min(r.left - 16, r.width * 0.5));
+                if (shift > 0) spot.style.transform = `translateX(${-Math.round(shift)}px)`;
+            }
             // Низьке чи вузьке вікно (фрейм порталу): папірці не вміщаються зліва від поля -
             // зменшуємо обидва (від правого верхнього кута), щоб нічого не обрізалось і не було скролу.
             if (!side) return;
