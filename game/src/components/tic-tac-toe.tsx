@@ -268,10 +268,11 @@ export const TicTacToe = ({ onRoomReady, onBeforeFriendOpen, onReady, getShareLi
     const dailyActive = dailyRun !== null;
     // Перша партія серії листівок - свій туторіал (листівка, завдання, серця), раз назавжди.
     const inSeries = dailyRun?.kind === "series";
-    const [seriesTutorial, setSeriesTutorial] = useState(false);
+    // Хто вже бачив звичайний туторіал - лише крок про папірці серії.
+    const [seriesTutorial, setSeriesTutorial] = useState<TutorialStep[] | null>(null);
     useEffect(() => {
         if (embed || !onGameScreen || !inSeries || !themeReady || isTutorialDone(SERIES_TUTORIAL_KEY)) return;
-        const timer = setTimeout(() => setSeriesTutorial(true), 700);
+        const timer = setTimeout(() => setSeriesTutorial(isTutorialDone() ? SERIES_TUTORIAL_STEPS.filter((step) => step.target === "series") : SERIES_TUTORIAL_STEPS), 700);
         return () => clearTimeout(timer);
     }, [embed, onGameScreen, inSeries, themeReady]);
     const runId = dailyRun?.id ?? 0;
@@ -869,7 +870,7 @@ export const TicTacToe = ({ onRoomReady, onBeforeFriendOpen, onReady, getShareLi
             <MatchInvite hidden={onGameScreen} />
             {tutorialOpen && onGameScreen && !inSeries && <Tutorial onDone={() => setTutorialOpen(false)} />}
             {seriesTutorial && onGameScreen && inSeries && (
-                <Tutorial steps={SERIES_TUTORIAL_STEPS} doneKey={SERIES_TUTORIAL_KEY} onDone={() => setSeriesTutorial(false)} />
+                <Tutorial steps={seriesTutorial} doneKey={SERIES_TUTORIAL_KEY} onDone={() => setSeriesTutorial(null)} />
             )}
         </RewardedAdContext.Provider>
     );

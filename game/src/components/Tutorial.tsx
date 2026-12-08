@@ -13,7 +13,7 @@ import { useT, type Key } from "@game/lib/i18n";
 
 const DONE_KEY = "ttt-tutorial-done";
 export const EMBED_TUTORIAL_KEY = "ttt-embed-tutorial-done";
-export const SERIES_TUTORIAL_KEY = "ttt-series-tutorial-done";
+export const SERIES_TUTORIAL_KEY = "ttt-series-tutorial-v2-done";
 
 export const isTutorialDone = (key: string = DONE_KEY): boolean => {
     try {
@@ -47,8 +47,14 @@ export const embedTutorialSteps = (): TutorialStep[] => [
     ...(document.querySelector('[data-tour="fullscreen"]') ? [{ target: "fullscreen", title: "tutorialTitle5", text: "tutorialText5" } as TutorialStep] : []),
 ];
 
-// Серія листівок (перша партія серії): один крок - підсвічено і листівку, і завдання.
-export const SERIES_TUTORIAL_STEPS: TutorialStep[] = [{ target: "series", title: "tutorialSeriesTitle", text: "tutorialSeriesText" }];
+// Серія листівок (перша партія серії): ті самі кроки, що й звичайний туторіал, але замість смуги
+// виборів (у серії її немає) - один крок про обидва папірці: листівку й завдання.
+export const SERIES_TUTORIAL_STEPS: TutorialStep[] = [
+    { target: "board", title: "tutorialTitle1", text: "tutorialText1" },
+    { target: "series", title: "tutorialSeriesTitle", text: "tutorialSeriesText" },
+    { target: "boosters", title: "tutorialTitle3", text: "tutorialText3" },
+    { target: "menu", title: "tutorialTitle4", text: "tutorialText4" },
+];
 
 // Нейтральне сяйво - кремове кільце з тонким темним контуром і м'яким світлим ореолом:
 // пасує до будь-якого скіна поля і видно і на світлому, і на темному фоні.
