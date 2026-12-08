@@ -920,8 +920,9 @@ export const ScorePill = styled.div`
         white-space: nowrap;
     }
 
+    /* Ім'я гравця - завжди видно (довге обрізається трьома крапками, але не зникає). */
     span:last-child {
-        min-width: 0;
+        min-width: 4.5em;
         overflow: hidden;
         text-overflow: ellipsis;
     }
@@ -2048,7 +2049,8 @@ export const GameScreen: React.FC<GameScreenProps> = ({
     const narrowOnly = (node: React.ReactNode) => (wide ? <NarrowOnly>{node}</NarrowOnly> : node);
     // Рахунок у смузі (на ширшому екрані - по центру; у новині на телефоні - у другому рядку
     // смуги): у новині - з Кварті, на сайті - бот і ім'я гравця.
-    const scorePill = embed ? (
+    // У серії рахунок не потрібен (кожен суперник - одна партія, прогрес - на листівці й у завданні).
+    const scorePill = seriesRun && !embed ? null : embed ? (
         <BarScore>
             <QuartyFace src={assetUrl("icons/mentor.a5788621.avif")} alt="" />
             <span>{t("quarty")}</span>
@@ -2063,7 +2065,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
             <b>{score.ai}</b>
             <span>—</span>
             <b>{score.human}</b>
-            <span>{humanName ?? t("player")}</span>
+            <span>{online ? humanName ?? t("player") : t("player")}</span>
         </BarScore>
     );
     // Складність бота (сайт) - список, як у модифікатора.
@@ -2103,14 +2105,22 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         const fit = () => {
             const line = box.firstElementChild as HTMLElement | null;
             if (!line || !line.clientHeight) return;
-            for (let size = 21; size >= 13; size--) {
+            // До 10px - у вузькому фреймі порталу довга фраза («Ти граєш хрестиками...») інакше обрізалась.
+            for (let size = 21; size >= 10; size--) {
                 line.style.fontSize = `${size}px`;
                 if (line.scrollHeight <= line.clientHeight && line.scrollWidth <= line.clientWidth) break;
             }
         };
         fit();
         window.addEventListener("resize", fit);
-        return () => window.removeEventListener("resize", fit);
+        // Ширина плашки змінюється й без resize (монети, рахунок), а шрифт довантажується пізніше.
+        const observer = new ResizeObserver(() => fit());
+        observer.observe(box);
+        void document.fonts?.ready.then(fit);
+        return () => {
+            window.removeEventListener("resize", fit);
+            observer.disconnect();
+        };
     }, [status, showFirstHint, timerBoost.expired, over, myTurn]);
     // Підказка на плитці поля в новині: назва й правило перемоги (замість окремого "?").
     // Онлайн 9×9 - не "9 малих полів", а 5 в ряд на всьому полі.
@@ -2166,13 +2176,36 @@ export const GameScreen: React.FC<GameScreenProps> = ({
     useLayoutEffect(() => {
         const spot = taskSpot.current;
         if (!spot) return;
+        const side = spot.parentElement;
         const place = () => {
+            if (side) side.style.transform = "";
             spot.removeAttribute("data-stack");
             if (spot.getBoundingClientRect().left < 8) spot.setAttribute("data-stack", "");
+            // Низьке чи вузьке вікно (фрейм порталу): папірці не вміщаються зліва від поля -
+            // зменшуємо обидва (від правого верхнього кута), щоб нічого не обрізалось і не було скролу.
+            if (!side) return;
+            const box = side.getBoundingClientRect();
+            const task = spot.getBoundingClientRect();
+            const left = Math.min(box.left, task.left);
+            const bottom = Math.max(box.bottom, task.bottom);
+            // «?» у куточках виступає на ~12px за край папірця.
+            const fitW = (box.right - 8) / (box.right - left + 12);
+            const fitH = (window.innerHeight - 12 - box.top) / (bottom - box.top);
+            const scale = Math.min(1, fitW, fitH);
+            if (scale < 1) {
+                side.style.transformOrigin = "top right";
+                side.style.transform = `scale(${Math.max(0.45, scale).toFixed(3)})`;
+            }
         };
         place();
         window.addEventListener("resize", place);
-        return () => window.removeEventListener("resize", place);
+        // Розміри змінюються, коли довантажились шрифти чи картинка листівки.
+        const observer = new ResizeObserver(() => requestAnimationFrame(place));
+        observer.observe(spot);
+        return () => {
+            window.removeEventListener("resize", place);
+            observer.disconnect();
+        };
     }, [seriesRun]);
     const goalBanner = seriesRun ? <BarTask><SeriesMiniNotes /></BarTask> : (
         <GoalBanner>
@@ -2339,13 +2372,13 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                 )}
 
                 <SitePhoneStatus>
-                    <ScorePill>
+                    {!seriesRun && <ScorePill>
                         <span>{online ? online.leftName : t("ai")}</span>
                         <b>{score.ai}</b>
                         <span>:</span>
                         <b>{score.human}</b>
-                        <span>{humanName ?? t("player")}</span>
-                    </ScorePill>
+                        <span>{online ? humanName ?? t("player") : t("player")}</span>
+                    </ScorePill>}
                     {turnLine}
                 </SitePhoneStatus>
 
@@ -2552,7 +2585,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                     <b>{score.ai}</b>
                     <span>—</span>
                     <b>{score.human}</b>
-                    <span>{humanName ?? t("player")}</span>
+                    <span>{online ? humanName ?? t("player") : t("player")}</span>
                 </ScorePill>
                 {turnLine}
             </NarrowScoreTop>

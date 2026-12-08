@@ -152,10 +152,10 @@ const Dots = styled.div`
 // праворуч від поля) - зсуваємо її лівіше, а коли збоку місця немає (телефон) - угору екрана,
 // якщо там вона його не закриває.
 const cardPlace = (target: string, card: HTMLElement): React.CSSProperties | undefined => {
-    // Видимий з однакових (у серії листівка є і біля поля, і в смузі телефона - одна прихована).
-    const el = [...document.querySelectorAll(`[data-tour="${target}"]`)].find((item) => item.getClientRects().length > 0);
-    if (!el) return undefined;
-    const r = el.getBoundingClientRect();
+    // Усі видимі місця кроку разом (у серії - листівка й завдання; приховані копії пропускаємо).
+    const rects = [...document.querySelectorAll(`[data-tour="${target}"]`)].filter((item) => item.getClientRects().length > 0).map((item) => item.getBoundingClientRect());
+    if (!rects.length) return undefined;
+    const r = { left: Math.min(...rects.map((x) => x.left)), right: Math.max(...rects.map((x) => x.right)), top: Math.min(...rects.map((x) => x.top)), bottom: Math.max(...rects.map((x) => x.bottom)) };
     const w = card.offsetWidth;
     const h = card.offsetHeight;
     const gap = 12;
@@ -165,6 +165,9 @@ const cardPlace = (target: string, card: HTMLElement): React.CSSProperties | und
     if (!overlaps(center)) return undefined;
     const shifted = r.left - gap - w / 2;
     if (shifted - w / 2 >= 16) return { left: shifted };
+    // Місце зліва (папірці серії) - картку правіше від нього.
+    const right = r.right + gap + w / 2;
+    if (right + w / 2 <= window.innerWidth - 16) return { left: right };
     // Угору - лише на телефоні (смуга на всю ширину) і якщо там картка не закриє це місце;
     // на ширшому екрані вгорі смуга керування - картка лишається внизу.
     if (window.innerWidth <= 760 && r.top > 16 + h + gap) return { top: "calc(16px + env(safe-area-inset-top, 0px))", bottom: "auto" };
