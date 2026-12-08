@@ -28,7 +28,7 @@ import { useT } from "@game/lib/i18n";
 import { DIFFICULTIES, Difficulty, setDifficulty, useDifficulty } from "@game/lib/difficulty";
 import { dayOfYear, endDailyRun, nextRunId, setDailyRun, useDailyRun } from "@game/lib/daily";
 import { SERIES_STEPS, seriesTitleKey, startSeriesGame, useSeries, useSeriesSeason } from "@game/lib/series";
-import { Hearts, SeriesBoardPanel, SeriesTaskCard, postcardName } from "@game/components/SeriesPlay";
+import { SeriesBoardPanel, SeriesMiniNotes, SeriesTaskCard, postcardName } from "@game/components/SeriesPlay";
 import { Coin } from "@game/components/SkinShop";
 import { GameModeKey, MODIFIERS_BY_MODE, Modifier, TIMER_SECONDS, effectiveModifier, setModifier, useModifierChoice, weeklyModifier } from "@game/lib/modifiers";
 
@@ -783,85 +783,6 @@ const GoalBanner = styled.div`
     }
 `;
 
-// Завдання серії - папірець, приколотий кнопкою (трохи нахилений).
-const TaskNote = styled.div`
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex: 1 1 0;
-    min-width: 0;
-    min-height: 50px;
-    padding: 5px 5px 5px 30px;
-    border-radius: 6px 14px 14px 6px;
-    background:
-        repeating-linear-gradient(180deg, transparent 0 17px, rgba(170, 130, 70, 0.13) 17px 18px),
-        linear-gradient(170deg, #fffdf6, #fff1d0);
-    box-shadow:
-        0 6px 12px rgba(101, 72, 35, 0.22),
-        inset 0 -2px 0 rgba(190, 150, 90, 0.25);
-    color: #4a2c0c;
-    transform: rotate(-0.6deg);
-`;
-
-const TaskPin = styled.i`
-    position: absolute;
-    left: 8px;
-    top: 50%;
-    margin-top: -8px;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #ff8a7a, #d23a2a 55%, #9e2216);
-    box-shadow: 0 3px 3px rgba(80, 20, 10, 0.35);
-
-    /* Відблиск на голівці кнопки. */
-    &::after {
-        content: "";
-        position: absolute;
-        left: 4px;
-        top: 3px;
-        width: 5px;
-        height: 4px;
-        border-radius: 50%;
-        background: rgba(255, 255, 255, 0.75);
-    }
-`;
-
-const TaskText = styled.div`
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    flex: 1 1 auto;
-    min-width: 0;
-    line-height: 1.15;
-
-    & > span {
-        overflow: hidden;
-        white-space: nowrap;
-        text-overflow: ellipsis;
-    }
-
-    & > span:first-child {
-        font-size: 14px;
-        font-weight: 700;
-        color: #7a5326;
-    }
-
-    & > span:first-child b {
-        font-size: 16px;
-        font-weight: 900;
-        color: #4a2c0c;
-    }
-
-    & > span:last-child {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 13px;
-        font-weight: 800;
-    }
-`;
 
 const LeaveButton = styled.button`
     ${gameButtonCss("sm")}
@@ -2238,23 +2159,6 @@ export const GameScreen: React.FC<GameScreenProps> = ({
             </svg>
         </LeaveButton>
     );
-    // Серія: ціль - "завдання", приколоте кнопкою: яку листівку збираємо, суперник і серця.
-    const seriesName = seriesRun ? postcardName(series.card, t) : "";
-    const seriesTask = (
-        <TaskNote title={`${t("seriesTask")} ${seriesName}`}>
-            <TaskPin aria-hidden="true" />
-            <TaskText>
-                <span>
-                    {t("seriesTask")} <b>{seriesName}</b>
-                </span>
-                <span>
-                    {t("seriesProgress", { n: String(series.opened + 1), total: String(SERIES_STEPS) })}
-                    <Hearts n={series.hearts} size={16} />
-                </span>
-            </TaskText>
-            {leaveButton}
-        </TaskNote>
-    );
     // Виклик дня / рівень кампанії: ціль і "Звичайна гра" - на місці виборів бота й модифікатора.
     const taskSpot = useRef<HTMLDivElement>(null);
     useLayoutEffect(() => {
@@ -2268,7 +2172,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         window.addEventListener("resize", place);
         return () => window.removeEventListener("resize", place);
     }, [seriesRun]);
-    const goalBanner = seriesRun ? <BarTask>{seriesTask}</BarTask> : (
+    const goalBanner = seriesRun ? <BarTask><SeriesMiniNotes /></BarTask> : (
         <GoalBanner>
             <span data-goal-text title={goal}>
                 {goal}

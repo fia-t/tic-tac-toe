@@ -364,6 +364,104 @@ export const SeriesBoardPanel: React.FC = () => {
     );
 };
 
+// --- телефон: обидва папірці (завдання й листівка) в ряд над полем, теж приколоті ---
+
+const MiniRow = styled.div`
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    padding: 12px 2px 4px;
+`;
+
+const MiniNote = styled.div<{ $tilt: number }>`
+    position: relative;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 16px 8px 9px;
+    border-radius: 6px;
+    background: linear-gradient(170deg, #fffdf7, #fbf1dc);
+    box-shadow:
+        0 6px 14px rgba(101, 72, 35, 0.22),
+        0 2px 0 rgba(190, 150, 90, 0.25);
+    color: #4a2c0c;
+    text-align: center;
+    --tilt: ${({ $tilt }) => $tilt}deg;
+    transform: rotate(var(--tilt));
+    transform-origin: 50% 0;
+`;
+
+const MiniTask = styled(MiniNote)`
+    flex: 1 1 0;
+    ${winterIciclesTop("right")}
+`;
+
+const MiniCard = styled(MiniNote)`
+    flex: 0 0 auto;
+    ${winterIciclesTop("left")}
+`;
+
+const MiniTitle = styled.b`
+    max-width: 100%;
+    font-family: var(--font-heading);
+    font-size: 16px;
+    line-height: 1.1;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+`;
+
+const MiniChips = styled.div`
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+    margin-top: 2px;
+
+    & > span {
+        font-size: 12px;
+        padding: 1px 7px 1px 4px;
+    }
+`;
+
+export const SeriesMiniNotes: React.FC = () => {
+    const t = useT();
+    const s = useSeries();
+    const next = seriesStep(s.card, s.opened);
+    const name = postcardName(s.card, t);
+    return (
+        <MiniRow>
+            <MiniTask $tilt={-1.5}>
+                <TaskCardPin aria-hidden="true" />
+                <TaskLabel>{t("seriesTaskLabel")}</TaskLabel>
+                <MiniTitle title={name}>{name}</MiniTitle>
+                <TaskOpp>{t("seriesProgress", { n: String(s.opened + 1), total: String(SERIES_STEPS) })}</TaskOpp>
+                <MiniChips title={stepSpec(next, t)}>
+                    <TaskChip>
+                        <ModIcon id={next.modifier ?? null} size={15} />
+                        {next.modifier ? t(`modifier_${next.modifier}` as Parameters<T>[0]) : t("modifier_none")}
+                    </TaskChip>
+                    <TaskChip style={{ paddingLeft: 7 }}>{t(`difficulty_${next.difficulty}` as Parameters<T>[0])}</TaskChip>
+                </MiniChips>
+            </MiniTask>
+            <MiniCard $tilt={2}>
+                <TaskCardPin aria-hidden="true" />
+                <PostcardView card={s.card} opened={s.opened} size={86} label={name} />
+                <TaskOpp>
+                    {s.opened} / {SERIES_STEPS}
+                </TaskOpp>
+                <Hearts n={s.hearts} size={14} />
+            </MiniCard>
+        </MiniRow>
+    );
+};
+
 // --- завдання серії: квадратний папірець, приколотий кнопкою (поруч із листівкою біля поля) ---
 
 const TaskCardRoot = styled.div`
