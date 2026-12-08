@@ -325,6 +325,9 @@ export const HeartsInfo: React.FC<{ n: number }> = ({ n }) => {
 // Листівка біля поля - теж приколота кнопкою (нахил в інший бік, ніж завдання).
 const SideBox = styled.div`
     position: relative;
+    &:has(> [data-help]) {
+        z-index: 5;
+    }
     ${winterIciclesTop("left")}
     display: flex;
     flex-direction: column;
@@ -359,7 +362,7 @@ export const SeriesBoardPanel: React.FC = () => {
                 {s.opened} / {SERIES_STEPS}
             </span>
             <Hearts n={s.hearts} size={22} />
-            {help && <TaskHelp onClick={() => setHelp(false)}>{t("seriesPostcardHelp")}</TaskHelp>}
+            {help && <TaskHelp data-help onClick={() => setHelp(false)}>{t("seriesPostcardHelp")}</TaskHelp>}
         </SideBox>
     );
 };
@@ -466,6 +469,9 @@ export const SeriesMiniNotes: React.FC = () => {
 
 const TaskCardRoot = styled.div`
     position: relative;
+    &:has(> [data-help]) {
+        z-index: 5;
+    }
     ${winterIciclesTop("right")}
     width: 190px;
     box-sizing: border-box;
@@ -555,20 +561,24 @@ const EdgeHelp = styled(TaskCorner)`
         inset 0 -2px 0 rgba(150, 100, 40, 0.25);
 `;
 
+// Пояснення з «?» - поверх свого ж папірця (у його межах): не ховається під сусіднім і не
+// вилазить за низ екрана (у фреймі порталу від цього з'являвся скрол).
 const TaskHelp = styled.div`
     position: absolute;
-    left: 0;
-    right: 0;
-    top: calc(100% + 8px);
+    inset: 30px 6px 6px;
+    display: flex;
+    align-items: center;
+    overflow: auto;
     padding: 10px 12px;
     border-radius: 12px;
-    background: #4a2c0c;
+    background: rgba(74, 44, 12, 0.96);
     color: #fff6e6;
     font-size: 13px;
     font-weight: 600;
     line-height: 1.3;
+    text-align: left;
     z-index: 3;
-    transform: rotate(2deg);
+    cursor: pointer;
 `;
 
 const TaskLabel = styled.span`
@@ -646,7 +656,7 @@ export const SeriesTaskCard: React.FC = () => {
                 </TaskChip>
                 <TaskChip style={{ paddingLeft: 9 }}>{t(`difficulty_${next.difficulty}` as Parameters<T>[0])}</TaskChip>
             </TaskRules>
-            {help && <TaskHelp onClick={() => setHelp(false)}>{t("seriesHomeText")}</TaskHelp>}
+            {help && <TaskHelp data-help onClick={() => setHelp(false)}>{t("seriesHomeText")}</TaskHelp>}
         </TaskCardRoot>
     );
 };
