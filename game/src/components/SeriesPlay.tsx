@@ -17,7 +17,7 @@ import { DailyMode, getDailyRun, setDailyRun, type DailyTemplate } from "@game/l
 import { earnCoins, spendCoins, useWallet } from "@game/lib/wallet";
 import { watchRewardedAd } from "@game/lib/adTracking";
 import { useT } from "@game/lib/i18n";
-import { DECKS, LEGACY_POSTCARDS, type Postcard, type PostcardDeck } from "@game/lib/postcards";
+import { DECKS, LEGACY_POSTCARDS, deckOf, type Postcard, type PostcardDeck } from "@game/lib/postcards";
 import { assetUrl } from "@game/lib/assets";
 import {
     ALBUM_BONUS,
@@ -458,6 +458,32 @@ export const SeriesBoardPanel: React.FC = () => {
             {help && <TaskHelp data-help onClick={() => setHelp(false)}>{t("seriesPostcardHelp")}</TaskHelp>}
         </SideBox>
     );
+};
+
+// Назва колекції поточної листівки - над полем (у смузі, де від 800px є місце).
+const AlbumTitle = styled.div`
+    display: none;
+    align-self: center;
+    font-family: var(--font-heading);
+    font-size: 22px;
+    font-weight: 900;
+    color: #6b3f17;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+
+    @media (min-width: 800px) {
+        display: block;
+    }
+`;
+
+export const SeriesAlbumTitle: React.FC = () => {
+    const t = useT();
+    const s = useSeries();
+    useSeriesSeason();
+    const deck = deckOf(postcardOf(s.card, s).id) ?? "beach";
+    return <AlbumTitle>{t(ALBUM_TITLE[deck])}</AlbumTitle>;
 };
 
 // --- телефон: обидва папірці (завдання й листівка) в ряд над полем, теж приколоті ---

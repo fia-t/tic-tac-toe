@@ -28,7 +28,7 @@ import { useT } from "@game/lib/i18n";
 import { DIFFICULTIES, Difficulty, setDifficulty, useDifficulty } from "@game/lib/difficulty";
 import { dayOfYear, endDailyRun, nextRunId, setDailyRun, useDailyRun } from "@game/lib/daily";
 import { SERIES_STEPS, seriesTitleKey, startSeriesGame, useSeries, useSeriesSeason } from "@game/lib/series";
-import { SeriesBoardPanel, SeriesMiniNotes, SeriesTaskCard, postcardName } from "@game/components/SeriesPlay";
+import { SeriesAlbumTitle, SeriesBoardPanel, SeriesMiniNotes, SeriesTaskCard, postcardName } from "@game/components/SeriesPlay";
 import { Coin } from "@game/components/SkinShop";
 import { GameModeKey, MODIFIERS_BY_MODE, Modifier, TIMER_SECONDS, effectiveModifier, setModifier, useModifierChoice, weeklyModifier } from "@game/lib/modifiers";
 
@@ -2215,7 +2215,14 @@ export const GameScreen: React.FC<GameScreenProps> = ({
             observer.disconnect();
         };
     }, [seriesRun]);
-    const goalBanner = seriesRun ? <BarTask><SeriesMiniNotes /></BarTask> : (
+    const goalBanner = seriesRun ? (
+        <>
+            <BarTask>
+                <SeriesMiniNotes />
+            </BarTask>
+            <SeriesAlbumTitle />
+        </>
+    ) : (
         <GoalBanner>
             <span data-goal-text title={goal}>
                 {goal}
