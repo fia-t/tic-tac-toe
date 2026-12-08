@@ -32,7 +32,7 @@ import { AppColumn, MenuColumn, MenuScroll, ShellVars, scrollMenuTop } from "@ga
 import { BottomNav, NavItem } from "@game/components/BottomNav";
 import { GameHomeContext, GameScreen, RewardedAdContext, useEmbedCompact } from "@game/components/GameScreen";
 import { MatchInvite } from "@game/components/MatchInvite";
-import { EMBED_TUTORIAL_KEY, Tutorial, embedTutorialSteps, isTutorialDone, type TutorialStep } from "@game/components/Tutorial";
+import { EMBED_TUTORIAL_KEY, SERIES_TUTORIAL_KEY, SERIES_TUTORIAL_STEPS, Tutorial, embedTutorialSteps, isTutorialDone, type TutorialStep } from "@game/components/Tutorial";
 import { setPresence, startPresence } from "@game/lib/presence";
 import { setPlayerFallbackName, startPlayerTracking, usePortalUserName } from "@game/lib/players";
 import { endDailyRun } from "@game/lib/daily";
@@ -266,6 +266,14 @@ export const TicTacToe = ({ onRoomReady, onBeforeFriendOpen, onReady, getShareLi
     // виклику (finished) дошку НЕ скидає - щоб було видно фінальну позицію.
     const [runKey, setRunKey] = useState(0);
     const dailyActive = dailyRun !== null;
+    // Перша партія серії листівок - свій туторіал (листівка, завдання, серця), раз назавжди.
+    const inSeries = dailyRun?.kind === "series";
+    const [seriesTutorial, setSeriesTutorial] = useState(false);
+    useEffect(() => {
+        if (embed || !onGameScreen || !inSeries || !themeReady || isTutorialDone(SERIES_TUTORIAL_KEY)) return;
+        const timer = setTimeout(() => setSeriesTutorial(true), 700);
+        return () => clearTimeout(timer);
+    }, [embed, onGameScreen, inSeries, themeReady]);
     const runId = dailyRun?.id ?? 0;
 
     // Нова партія 3×3: чиста (або задана) дошка, без бустерів і результату.
@@ -859,7 +867,10 @@ export const TicTacToe = ({ onRoomReady, onBeforeFriendOpen, onReady, getShareLi
             <ProfilePanels />
             {giftOpen && <DailyGift onRewardedAd={onRewardedAd} onClose={() => setGiftOpen(false)} />}
             <MatchInvite hidden={onGameScreen} />
-            {tutorialOpen && onGameScreen && <Tutorial onDone={() => setTutorialOpen(false)} />}
+            {tutorialOpen && onGameScreen && !inSeries && <Tutorial onDone={() => setTutorialOpen(false)} />}
+            {seriesTutorial && onGameScreen && inSeries && (
+                <Tutorial steps={SERIES_TUTORIAL_STEPS} doneKey={SERIES_TUTORIAL_KEY} onDone={() => setSeriesTutorial(false)} />
+            )}
         </RewardedAdContext.Provider>
     );
 };

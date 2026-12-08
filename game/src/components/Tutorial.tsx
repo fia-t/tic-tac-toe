@@ -4,7 +4,7 @@ import styled, { createGlobalStyle, keyframes } from "styled-components";
 import { GameButton } from "@game/components/GameButton";
 import { IconClose } from "@game/components/GameIcons";
 import { trackEvent } from "@game/lib/firebase";
-import { useT } from "@game/lib/i18n";
+import { useT, type Key } from "@game/lib/i18n";
 
 // Легкий туторіал для нового гравця на першій партії: кілька карток унизу екрана, кожна
 // підсвічує своє місце (поле, смугу над ним, бустери, логотип-меню). Не блокує гру - поле
@@ -13,6 +13,7 @@ import { useT } from "@game/lib/i18n";
 
 const DONE_KEY = "ttt-tutorial-done";
 export const EMBED_TUTORIAL_KEY = "ttt-embed-tutorial-done";
+export const SERIES_TUTORIAL_KEY = "ttt-series-tutorial-done";
 
 export const isTutorialDone = (key: string = DONE_KEY): boolean => {
     try {
@@ -30,8 +31,7 @@ const markDone = (key: string) => {
     }
 };
 
-type StepNo = 1 | 2 | 3 | 4 | 5;
-export type TutorialStep = { target: string; title: `tutorialTitle${StepNo}`; text: `tutorialText${StepNo}` | "tutorialTextBarEmbed" | "tutorialTextBoardEmbed" };
+export type TutorialStep = { target: string; title: Key; text: Key };
 const STEPS: TutorialStep[] = [
     { target: "board", title: "tutorialTitle1", text: "tutorialText1" },
     { target: "bar", title: "tutorialTitle2", text: "tutorialText2" },
@@ -45,6 +45,15 @@ export const embedTutorialSteps = (): TutorialStep[] => [
     { target: "bar", title: "tutorialTitle2", text: "tutorialTextBarEmbed" },
     { target: "boosters", title: "tutorialTitle3", text: "tutorialText3" },
     ...(document.querySelector('[data-tour="fullscreen"]') ? [{ target: "fullscreen", title: "tutorialTitle5", text: "tutorialText5" } as TutorialStep] : []),
+];
+
+// Серія листівок (перша партія серії): листівка, завдання, серця, бустери, меню.
+export const SERIES_TUTORIAL_STEPS: TutorialStep[] = [
+    { target: "series-card", title: "tutorialSeriesCardTitle", text: "tutorialSeriesCardText" },
+    { target: "series-task", title: "tutorialSeriesTaskTitle", text: "tutorialSeriesTaskText" },
+    { target: "series-hearts", title: "tutorialSeriesHeartsTitle", text: "tutorialSeriesHeartsText" },
+    { target: "boosters", title: "tutorialTitle3", text: "tutorialText3" },
+    { target: "menu", title: "tutorialTitle4", text: "tutorialSeriesMenuText" },
 ];
 
 // Нейтральне сяйво - кремове кільце з тонким темним контуром і м'яким світлим ореолом:
@@ -143,7 +152,8 @@ const Dots = styled.div`
 // праворуч від поля) - зсуваємо її лівіше, а коли збоку місця немає (телефон) - угору екрана,
 // якщо там вона його не закриває.
 const cardPlace = (target: string, card: HTMLElement): React.CSSProperties | undefined => {
-    const el = document.querySelector(`[data-tour="${target}"]`);
+    // Видимий з однакових (у серії листівка є і біля поля, і в смузі телефона - одна прихована).
+    const el = [...document.querySelectorAll(`[data-tour="${target}"]`)].find((item) => item.getClientRects().length > 0);
     if (!el) return undefined;
     const r = el.getBoundingClientRect();
     const w = card.offsetWidth;
@@ -205,7 +215,7 @@ export const Tutorial: React.FC<{ onDone: () => void; steps?: TutorialStep[]; do
                 <Footer>
                     <Dots aria-label={`${step + 1} / ${steps.length}`}>
                         {steps.map((s, i) => (
-                            <i key={s.target} data-on={i === step} />
+                            <i key={i} data-on={i === step} />
                         ))}
                     </Dots>
                     {!last && (
