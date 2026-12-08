@@ -389,13 +389,6 @@ const PickArrow = styled.button`
     }
 `;
 
-const PickMid = styled.div`
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 5px;
-`;
-
 const Dots = styled.span`
     display: flex;
     gap: 5px;
@@ -446,26 +439,21 @@ export const SeriesBoardPanel: React.FC = () => {
                 ?
             </EdgeHelp>
             <PostcardView card={s.card} opened={s.opened} size={190} label={postcardName(s.card, t)} />
-            {choices.length > 1 ? (
+            {/* Крапочки - між стрілками, лічильник - під ними. */}
+            {choices.length > 1 && (
                 <PickRow>
                     <PickArrow type="button" onClick={() => flip(-1)} aria-label={t("seriesAlbumPrev")}>
                         <Chevron dir="left" />
                     </PickArrow>
-                    <PickMid>
-                        <span>
-                            {s.opened} / {SERIES_STEPS}
-                        </span>
-                        <PickDots count={choices.length} index={index} />
-                    </PickMid>
+                    <PickDots count={choices.length} index={index} />
                     <PickArrow type="button" onClick={() => flip(1)} aria-label={t("seriesAlbumNext")}>
                         <Chevron dir="right" />
                     </PickArrow>
                 </PickRow>
-            ) : (
-                <span>
-                    {s.opened} / {SERIES_STEPS}
-                </span>
             )}
+            <span>
+                {s.opened} / {SERIES_STEPS}
+            </span>
             <Hearts n={s.hearts} size={22} />
             {help && <TaskHelp data-help onClick={() => setHelp(false)}>{t("seriesPostcardHelp")}</TaskHelp>}
         </SideBox>
@@ -893,10 +881,45 @@ const Chevron = ({ dir }: { dir: "left" | "right" }) => (
 
 
 // Широке вікно альбому: усі розділи видно одразу, без прокрутки (розмір плиток підбирає useAlbumLayout).
-const AlbumCard = styled(ModalCard)`
+// Водяні знаки тла альбому - свої для кожної колекції (ледь помітні контурні малюнки плиткою).
+const mark = (body: string) =>
+    svgUrl(
+        `<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240' fill='none' stroke='#8b5a2b' stroke-opacity='0.13' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'>${body}</svg>`
+    );
+const ALBUM_MARKS: Record<PostcardDeck, string> = {
+    // сніжинка, ялинка, кулька, зірка, льодяник
+    xmas: mark(
+        "<g transform='translate(40 42)'><path d='M0-22V22M-19-11 19 11M-19 11 19-11M-5-17 0-12 5-17M-5 17 0 12 5 17'/></g>" +
+            "<path d='M170 18l-22 30h12l-18 24h14l-16 22h60l-16-22h14l-18-24h12zM170 94v10'/>" +
+            "<g transform='translate(66 168)'><circle r='18'/><path d='M-6-18v-6h12v6M-14-4c8 5 20 5 28 0'/></g>" +
+            "<path d='M186 150l6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2z'/>" +
+            "<path d='M118 120v-26a10 10 0 0 1 20 0'/>"
+    ),
+    // мушля, пальма, морська зірка, хвилі, сонце
+    beach: mark(
+        "<path d='M22 60c0-22 16-36 26-36s26 14 26 36zM48 24v36M36 28l6 32M60 28l-6 32'/>" +
+            "<path d='M172 100c2-28-4-50-14-66M158 34c-14-4-28 2-34 12M158 34c12-10 28-10 36 0M158 34c-4 14 0 26 8 32M158 34c14 2 24 12 26 24'/>" +
+            "<path d='M60 150l7 15 16 1-12 11 4 16-15-9-15 9 4-16-12-11 16-1z'/>" +
+            "<path d='M130 196c10-8 20-8 30 0s20 8 30 0M130 212c10-8 20-8 30 0s20 8 30 0'/>" +
+            "<g transform='translate(112 128)'><circle r='10'/><path d='M0-18v-5M0 18v5M-18 0h-5M18 0h5M-13-13l-3-3M13 13l3 3M-13 13l-3 3M13-13l3-3'/></g>"
+    ),
+    // літачок, компас, глобус, мітка на мапі, валіза
+    travel: mark(
+        "<path d='M20 52l60-22-14 40-12-12-12 10 2-16zM54 58l26-28'/>" +
+            "<g transform='translate(176 50)'><circle r='24'/><path d='M0-14l6 14-6 14-6-14z'/></g>" +
+            "<g transform='translate(64 170)'><circle r='26'/><ellipse rx='11' ry='26'/><path d='M-26 0h52M-22-13h44M-22 13h44'/></g>" +
+            "<path d='M180 214c-14-18-22-30-22-42a22 22 0 0 1 44 0c0 12-8 24-22 42z'/><circle cx='180' cy='172' r='7'/>" +
+            "<path d='M100 100h40v34h-40zM112 100v-8h16v8M100 116h40'/>"
+    ),
+};
+
+const AlbumCard = styled(ModalCard)<{ $deck: PostcardDeck }>`
     width: min(calc(100vw - 24px), 980px);
     max-height: none;
     overflow: visible;
+    background:
+        ${({ $deck }) => ALBUM_MARKS[$deck]} 0 0 / 240px 240px repeat,
+        linear-gradient(160deg, #fff6e6 0%, #f7e6c4 100%);
 `;
 
 
@@ -1010,7 +1033,7 @@ export const SeriesAlbum: React.FC<{ onClose: () => void; onPlay?: (mode: DailyM
     return createPortal(
         <>
             <Overlay onClick={onClose} style={{ zIndex: 1600 }} />
-            <AlbumCard role="dialog" aria-modal="true" aria-labelledby="series-album-title" style={{ zIndex: 1601, textAlign: "center" }}>
+            <AlbumCard $deck={tab} role="dialog" aria-modal="true" aria-labelledby="series-album-title" style={{ zIndex: 1601, textAlign: "center" }}>
                 <ModalCloseButton type="button" onClick={onClose} aria-label={t("close")}>
                     <IconClose size={16} />
                 </ModalCloseButton>
