@@ -47,14 +47,8 @@ export const embedTutorialSteps = (): TutorialStep[] => [
     ...(document.querySelector('[data-tour="fullscreen"]') ? [{ target: "fullscreen", title: "tutorialTitle5", text: "tutorialText5" } as TutorialStep] : []),
 ];
 
-// Серія листівок (перша партія серії): листівка, завдання, серця, бустери, меню.
-export const SERIES_TUTORIAL_STEPS: TutorialStep[] = [
-    { target: "series-card", title: "tutorialSeriesCardTitle", text: "tutorialSeriesCardText" },
-    { target: "series-task", title: "tutorialSeriesTaskTitle", text: "tutorialSeriesTaskText" },
-    { target: "series-hearts", title: "tutorialSeriesHeartsTitle", text: "tutorialSeriesHeartsText" },
-    { target: "boosters", title: "tutorialTitle3", text: "tutorialText3" },
-    { target: "menu", title: "tutorialTitle4", text: "tutorialSeriesMenuText" },
-];
+// Серія листівок (перша партія серії): один крок - підсвічено і листівку, і завдання.
+export const SERIES_TUTORIAL_STEPS: TutorialStep[] = [{ target: "series", title: "tutorialSeriesTitle", text: "tutorialSeriesText" }];
 
 // Нейтральне сяйво - кремове кільце з тонким темним контуром і м'яким світлим ореолом:
 // пасує до будь-якого скіна поля і видно і на світлому, і на темному фоні.

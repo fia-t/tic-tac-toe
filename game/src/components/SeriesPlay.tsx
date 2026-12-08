@@ -349,7 +349,7 @@ export const SeriesBoardPanel: React.FC = () => {
     const s = useSeries();
     const [help, setHelp] = useState(false);
     return (
-        <SideBox data-tour="series-card">
+        <SideBox data-tour="series">
             <TaskCardPin aria-hidden="true" />
             <EdgeHelp type="button" $side="left" aria-expanded={help} aria-label="?" onClick={() => setHelp((v) => !v)}>
                 ?
@@ -358,9 +358,7 @@ export const SeriesBoardPanel: React.FC = () => {
             <span>
                 {s.opened} / {SERIES_STEPS}
             </span>
-            <span data-tour="series-hearts" style={{ display: "inline-flex" }}>
-                <Hearts n={s.hearts} size={22} />
-            </span>
+            <Hearts n={s.hearts} size={22} />
             {help && <TaskHelp onClick={() => setHelp(false)}>{t("seriesPostcardHelp")}</TaskHelp>}
         </SideBox>
     );
@@ -439,7 +437,7 @@ export const SeriesMiniNotes: React.FC = () => {
     const name = postcardName(s.card, t);
     return (
         <MiniRow>
-            <MiniTask $tilt={-1.5} data-tour="series-task">
+            <MiniTask $tilt={-1.5} data-tour="series">
                 <TaskCardPin aria-hidden="true" />
                 <TaskLabel>{t("seriesTaskLabel")}</TaskLabel>
                 <MiniTitle title={name}>{name}</MiniTitle>
@@ -452,15 +450,13 @@ export const SeriesMiniNotes: React.FC = () => {
                     <TaskChip style={{ paddingLeft: 7 }}>{t(`difficulty_${next.difficulty}` as Parameters<T>[0])}</TaskChip>
                 </MiniChips>
             </MiniTask>
-            <MiniCard $tilt={2} data-tour="series-card">
+            <MiniCard $tilt={2} data-tour="series">
                 <TaskCardPin aria-hidden="true" />
                 <PostcardView card={s.card} opened={s.opened} size={104} label={name} />
                 <TaskOpp>
                     {s.opened} / {SERIES_STEPS}
                 </TaskOpp>
-                <span data-tour="series-hearts" style={{ display: "inline-flex" }}>
-                    <Hearts n={s.hearts} size={14} />
-                </span>
+                <Hearts n={s.hearts} size={14} />
             </MiniCard>
         </MiniRow>
     );
@@ -634,7 +630,7 @@ export const SeriesTaskCard: React.FC = () => {
     const [help, setHelp] = useState(false);
     const next = seriesStep(s.card, s.opened);
     return (
-        <TaskCardRoot data-tour="series-task">
+        <TaskCardRoot data-tour="series">
             <TaskCardPin aria-hidden="true" />
             <TaskCorner type="button" $side="left" aria-expanded={help} aria-label="?" onClick={() => setHelp((v) => !v)}>
                 ?
