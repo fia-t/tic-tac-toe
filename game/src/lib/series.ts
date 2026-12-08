@@ -21,10 +21,9 @@ export const SERIES_HEARTS = 3;
 export const SERIES_CONTINUE_PRICE = 100;
 // Нагорода за зібрану листівку (крім монет за кожну партію).
 export const SERIES_CARD_COINS = 100;
-// Бонус за всю колоду (альбом зібрано). Лише для колод, де всі листівки вже намальовано:
-// «Подорожі світом» додати сюди, коли в ній будуть усі 30.
+// Бонус за всю колоду (альбом зібрано): усі три колоди по 30 листівок.
 export const ALBUM_BONUS = 1000;
-export const ALBUM_DECKS: PostcardDeck[] = ["xmas", "beach"];
+export const ALBUM_DECKS: PostcardDeck[] = ["xmas", "beach", "travel"];
 
 export type SeriesState = {
     // Номер листівки (0, 1, 2...) - скільки листівок уже зібрано.

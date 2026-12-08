@@ -275,6 +275,16 @@ export const TRAVEL_POSTCARDS: Postcard[] = [
     "travel_seoul",
     "travel_bangkok",
     "travel_bali",
+    "travel_agra",
+    "travel_iceland",
+    "travel_norway",
+    "travel_switzerland",
+    "travel_canada",
+    "travel_mexico",
+    "travel_kenya",
+    "travel_hawaii",
+    "travel_alaska",
+    "travel_dubai",
 ].map(image);
 
 export const DECKS: Record<PostcardDeck, Postcard[]> = { beach: BEACH_POSTCARDS, xmas: XMAS_POSTCARDS, travel: TRAVEL_POSTCARDS };
