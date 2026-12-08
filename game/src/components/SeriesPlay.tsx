@@ -2,7 +2,7 @@
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import styled, { css, keyframes } from "styled-components";
-import { WINTER, winterIciclesTop } from "@game/components/themeFxStyles";
+import { winterIciclesTop } from "@game/components/themeFxStyles";
 import { GameButton } from "@game/components/GameButton";
 import { ResultPopup, RewardBase, rewardsSince, snapshotRewards, type RoundSummary } from "@game/components/ResultPopup";
 import { RewardedAdContext } from "@game/components/GameScreen";
@@ -372,7 +372,7 @@ const MiniRow = styled.div`
     display: flex;
     align-items: stretch;
     gap: 12px;
-    padding: 12px 2px 4px;
+    padding: 10px 2px 0;
 `;
 
 const MiniNote = styled.div<{ $tilt: number }>`
@@ -382,8 +382,8 @@ const MiniNote = styled.div<{ $tilt: number }>`
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    padding: 16px 8px 9px;
+    gap: 2px;
+    padding: 13px 8px 7px;
     border-radius: 6px;
     background: linear-gradient(170deg, #fffdf7, #fbf1dc);
     box-shadow:
@@ -452,7 +452,7 @@ export const SeriesMiniNotes: React.FC = () => {
             </MiniTask>
             <MiniCard $tilt={2}>
                 <TaskCardPin aria-hidden="true" />
-                <PostcardView card={s.card} opened={s.opened} size={86} label={name} />
+                <PostcardView card={s.card} opened={s.opened} size={104} label={name} />
                 <TaskOpp>
                     {s.opened} / {SERIES_STEPS}
                 </TaskOpp>
@@ -509,20 +509,6 @@ const TaskCardPin = styled.i`
     border-radius: 50%;
     background: radial-gradient(circle at 35% 30%, #ff8a7a, #d23a2a 55%, #9e2216);
     box-shadow: 0 4px 4px rgba(80, 20, 10, 0.35);
-
-    /* Зимова тема: голівку кнопки присипало снігом. */
-    ${WINTER} &::before {
-        content: "";
-        position: absolute;
-        left: -2px;
-        right: -2px;
-        top: -4px;
-        height: 11px;
-        border-radius: 60% 50% 45% 55% / 80% 80% 40% 40%;
-        background: radial-gradient(circle at 40% 35%, #ffffff, #eef8ff 60%, #d3ebfb);
-        box-shadow: 0 1px 1px rgba(60, 120, 170, 0.35);
-        z-index: 1;
-    }
 
     &::after {
         content: "";

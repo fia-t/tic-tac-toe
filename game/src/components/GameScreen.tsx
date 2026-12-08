@@ -46,13 +46,15 @@ export const RewardedAdContext = createContext<(() => Promise<boolean>) | undefi
 // Екран партії на сайті: кнопка-стрілка "Назад" у смузі повертає туди, звідки прийшли (замість шапки).
 export const GameHomeContext = createContext<(() => void) | null>(null);
 
-export const GameRoot = styled.div<{ $ad?: boolean; $timer?: boolean; $embed?: boolean; $phone?: boolean; $compact?: boolean; $switch?: boolean; $sitePhone?: boolean }>`
+export const GameRoot = styled.div<{ $ad?: boolean; $timer?: boolean; $embed?: boolean; $phone?: boolean; $compact?: boolean; $switch?: boolean; $sitePhone?: boolean; $series?: boolean }>`
     /* Ширина поля - і рядків над/під ним. Запас по висоті - шапка, смуга виборів, рядок рахунку
        й ряд бустерів під полем; від 800px бустери збоку, тож запас менший. Верхня межа 628px -
        щоб колонка бустерів вміщалась у 760px. Рядок таймера над полем забирає ще --timer-h. */
     --timer-h: ${({ $timer }) => ($timer ? "38px" : "0px")};
     /* Рядок "святкова / класична тема" під полем (під час івенту). */
     --switch-h: ${({ $switch }) => ($switch ? "34px" : "0px")};
+    /* Серія на телефоні: замість рядка виборів - два папірці (вищі на ~92px). */
+    --series-h: ${({ $series }) => ($series ? "92px" : "0px")};
     /* Рекламний банер 728×90 під полем (повний екран на порталі) разом із відступом над ним. */
     --ad-h: ${({ $ad }) => ($ad ? "98px" : "0px")};
     --board-w: min(100%, 628px, max(280px, calc(100dvh - 236px - var(--timer-h) - var(--switch-h) - var(--ad-h))));
@@ -118,7 +120,7 @@ export const GameRoot = styled.div<{ $ad?: boolean; $timer?: boolean; $embed?: b
     ${({ $sitePhone }) =>
         $sitePhone &&
         css`
-            --board-w: min(100%, max(220px, calc(100dvh - 318px - var(--timer-h) - var(--switch-h) - var(--ad-h))));
+            --board-w: min(100%, max(220px, calc(100dvh - 318px - var(--timer-h) - var(--switch-h) - var(--series-h) - var(--ad-h))));
             flex: 1 0 auto;
             gap: 10px;
             padding-top: 8px;
@@ -2308,7 +2310,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         // Короткі підписи під кнопками панелі (повна назва - в aria-label і тултіпі кнопки).
         const DOCK_NAME: Record<BoosterKind, string> = { undo: t("dockUndo"), hint: t("dockHint"), pause: t("dockPause"), freeze: t("dockFreeze") };
         return (
-            <GameRoot $sitePhone $timer={timerRunning} $switch={Boolean(themeSwitch)}>
+            <GameRoot $sitePhone $timer={timerRunning} $switch={Boolean(themeSwitch)} $series={seriesRun}>
                 <SitePhoneHead data-tour="bar">
                     {homeButton}
                     <SitePhoneTitle>{title}</SitePhoneTitle>
