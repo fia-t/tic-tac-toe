@@ -908,43 +908,63 @@ const Chevron = ({ dir }: { dir: "left" | "right" }) => (
 
 // Широке вікно альбому: усі розділи видно одразу, без прокрутки (розмір плиток підбирає useAlbumLayout).
 // Водяні знаки тла альбому - свої для кожної колекції (ледь помітні контурні малюнки плиткою).
-const mark = (body: string) =>
-    svgUrl(
-        `<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240' fill='none' stroke='#8b5a2b' stroke-opacity='0.13' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'>${body}</svg>`
-    );
-const ALBUM_MARKS: Record<PostcardDeck, string> = {
+// Малюнки по центру (0,0), ~50px. Плитка 360px: 3×3 комірки, у кожній малюнок зі зсувом, поворотом
+// і розміром від сталого псевдовипадку - виглядає вільно розкиданим, але однаково при кожному відкритті.
+const MARK_ICONS: Record<PostcardDeck, string[]> = {
     // сніжинка, ялинка, кулька, зірка, льодяник
-    xmas: mark(
-        "<g transform='translate(40 42)'><path d='M0-22V22M-19-11 19 11M-19 11 19-11M-5-17 0-12 5-17M-5 17 0 12 5 17'/></g>" +
-            "<path d='M170 18l-22 30h12l-18 24h14l-16 22h60l-16-22h14l-18-24h12zM170 94v10'/>" +
-            "<g transform='translate(66 168)'><circle r='18'/><path d='M-6-18v-6h12v6M-14-4c8 5 20 5 28 0'/></g>" +
-            "<path d='M186 150l6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2z'/>" +
-            "<path d='M118 120v-26a10 10 0 0 1 20 0'/>"
-    ),
+    xmas: [
+        "<path d='M0-22V22M-19-11 19 11M-19 11 19-11M-5-17 0-12 5-17M-5 17 0 12 5 17'/>",
+        "<path d='M0-42l-22 30h12l-18 24h14l-16 22h60l-16-22h14l-18-24h12zM0 34v10'/>",
+        "<circle r='18'/><path d='M-6-18v-6h12v6M-14-4c8 5 20 5 28 0'/>",
+        "<path d='M0-22l6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2z'/>",
+        "<path d='M-10 22v-30a10 10 0 0 1 20 0'/>",
+    ],
     // мушля, пальма, морська зірка, хвилі, сонце
-    beach: mark(
-        "<path d='M22 60c0-22 16-36 26-36s26 14 26 36zM48 24v36M36 28l6 32M60 28l-6 32'/>" +
-            "<path d='M172 100c2-28-4-50-14-66M158 34c-14-4-28 2-34 12M158 34c12-10 28-10 36 0M158 34c-4 14 0 26 8 32M158 34c14 2 24 12 26 24'/>" +
-            "<path d='M60 150l7 15 16 1-12 11 4 16-15-9-15 9 4-16-12-11 16-1z'/>" +
-            "<path d='M130 196c10-8 20-8 30 0s20 8 30 0M130 212c10-8 20-8 30 0s20 8 30 0'/>" +
-            "<g transform='translate(112 128)'><circle r='10'/><path d='M0-18v-5M0 18v5M-18 0h-5M18 0h5M-13-13l-3-3M13 13l3 3M-13 13l-3 3M13-13l3-3'/></g>"
-    ),
+    beach: [
+        "<path d='M-26 18c0-22 16-36 26-36s26 14 26 36zM0-18v36M-12-14l6 32M12-14l-6 32'/>",
+        "<path d='M14 34c2-28-4-50-14-66M0-32c-14-4-28 2-34 12M0-32c12-10 28-10 36 0M0-32c-4 14 0 26 8 32M0-32c14 2 24 12 26 24'/>",
+        "<path d='M0-20l7 15 16 1-12 11 4 16-15-9-15 9 4-16-12-11 16-1z'/>",
+        "<path d='M-30-8c10-8 20-8 30 0s20 8 30 0M-30 8c10-8 20-8 30 0s20 8 30 0'/>",
+        "<circle r='10'/><path d='M0-18v-5M0 18v5M-18 0h-5M18 0h5M-13-13l-3-3M13 13l3 3M-13 13l-3 3M13-13l3-3'/>",
+    ],
     // літачок, компас, глобус, мітка на мапі, валіза
-    travel: mark(
-        "<path d='M20 52l60-22-14 40-12-12-12 10 2-16zM54 58l26-28'/>" +
-            "<g transform='translate(176 50)'><circle r='24'/><path d='M0-14l6 14-6 14-6-14z'/></g>" +
-            "<g transform='translate(64 170)'><circle r='26'/><ellipse rx='11' ry='26'/><path d='M-26 0h52M-22-13h44M-22 13h44'/></g>" +
-            "<path d='M180 214c-14-18-22-30-22-42a22 22 0 0 1 44 0c0 12-8 24-22 42z'/><circle cx='180' cy='172' r='7'/>" +
-            "<path d='M100 100h40v34h-40zM112 100v-8h16v8M100 116h40'/>"
-    ),
+    travel: [
+        "<path d='M-30 2l60-22-14 40-12-12-12 10 2-16zM4 8l26-28'/>",
+        "<circle r='24'/><path d='M0-14l6 14-6 14-6-14z'/>",
+        "<circle r='26'/><ellipse rx='11' ry='26'/><path d='M-26 0h52M-22-13h44M-22 13h44'/>",
+        "<path d='M0 32c-14-18-22-30-22-42a22 22 0 0 1 44 0c0 12-8 24-22 42z'/><circle cy='-10' r='7'/>",
+        "<path d='M-20-13h40v34h-40zM-8-13v-8h16v8M-20 3h40'/>",
+    ],
 };
+const MARK_TILE = 360;
+const marksFor = (deck: PostcardDeck): string => {
+    const icons = MARK_ICONS[deck];
+    let seed = deck.length * 7919 + deck.charCodeAt(0);
+    const rnd = () => {
+        seed = (Math.imul(seed, 1103515245) + 12345) >>> 0;
+        return seed / 4294967296;
+    };
+    const cell = MARK_TILE / 3;
+    const body = Array.from({ length: 9 }, (_, i) => {
+        const x = (i % 3) * cell + cell / 2 + (rnd() - 0.5) * 50;
+        const y = Math.floor(i / 3) * cell + cell / 2 + (rnd() - 0.5) * 50;
+        const rot = Math.round((rnd() - 0.5) * 60);
+        const scale = (0.5 + rnd() * 0.3).toFixed(2);
+        const icon = icons[Math.floor(rnd() * icons.length)];
+        return `<g transform='translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot}) scale(${scale})'>${icon}</g>`;
+    }).join("");
+    return svgUrl(
+        `<svg xmlns='http://www.w3.org/2000/svg' width='${MARK_TILE}' height='${MARK_TILE}' viewBox='0 0 ${MARK_TILE} ${MARK_TILE}' fill='none' stroke='#8b5a2b' stroke-opacity='0.13' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><style>*{vector-effect:non-scaling-stroke}</style>${body}</svg>`
+    );
+};
+const ALBUM_MARKS: Record<PostcardDeck, string> = { xmas: marksFor("xmas"), beach: marksFor("beach"), travel: marksFor("travel") };
 
 const AlbumCard = styled(ModalCard)<{ $deck: PostcardDeck }>`
     width: min(calc(100vw - 24px), 980px);
     max-height: none;
     overflow: visible;
     background:
-        ${({ $deck }) => ALBUM_MARKS[$deck]} 0 0 / 240px 240px repeat,
+        ${({ $deck }) => ALBUM_MARKS[$deck]} 0 0 / ${MARK_TILE}px ${MARK_TILE}px repeat,
         linear-gradient(160deg, #fff6e6 0%, #f7e6c4 100%);
 `;
 
@@ -990,7 +1010,7 @@ const AlbumTab = styled.button<{ $active: boolean }>`
     padding: 8px 16px;
     border: 0;
     border-radius: 999px;
-    background: ${({ $active }) => ($active ? "#6b3f17" : "rgba(139, 101, 60, 0.14)")};
+    background: ${({ $active }) => ($active ? "#6b3f17" : "#efdec1")};
     color: ${({ $active }) => ($active ? "#fff6e6" : "#6b4a25")};
     font-size: 15px;
     font-weight: 800;
@@ -1003,7 +1023,7 @@ const AlbumTab = styled.button<{ $active: boolean }>`
     }
 
     &:hover {
-        background: ${({ $active }) => ($active ? "#6b3f17" : "rgba(139, 101, 60, 0.24)")};
+        background: ${({ $active }) => ($active ? "#6b3f17" : "#e5cfab")};
     }
 `;
 
