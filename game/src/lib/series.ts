@@ -10,7 +10,8 @@ import { DECKS, LEGACY_POSTCARDS, Postcard, PostcardDeck, deckOf, findPostcard }
 
 // «Пляжна серія»: 9 суперників поспіль, кожна перемога відкриває одну клітинку прихованої
 // листівки 3×3. 3 серця на листівку: поразка забирає серце, нічия - ні (суперника переграють).
-// Серця скінчились - рятівне вікно: продовжити за рекламу чи монети, або почати листівку заново.
+// Серця скінчились - рятівне вікно: продовжити за рекламу чи монети (листівка не скидається).
+// В альбомі можна обрати будь-яку незібрану листівку - прогрес попередньої відкладається.
 // Кожен суперник - з іншим модифікатором (а частина партій - на полі 5×5), складність зростає
 // від листівки до листівки. Партія грається тим самим механізмом "run", що й кампанія.
 
@@ -40,6 +41,10 @@ export type SeriesState = {
     lost?: boolean;
     // Попередню листівку зібрано без жодного втраченого серця - гравець іде легко, «майстрів» більше.
     flawless?: boolean;
+    // Відкладені листівки: id -> скільки клітинок відкрито (гравець перейшов з альбому на іншу).
+    progress?: Record<string, number>;
+    // Поточну листівку гравець обрав сам (в альбомі) - авто-вибір листівки сезону її не міняє.
+    picked?: boolean;
 };
 
 type Step = { mode: DailyMode; modifier: Modifier | null };
@@ -91,10 +96,13 @@ export const postcardOf = (card: number, s: SeriesState = state): Postcard => {
     return (id && findPostcard(id)) || legacyPostcard(card);
 };
 
-// Порядок відкриття клітинок - свій для кожної листівки (стабільний, без збереження).
-export const revealOrder = (card: number): number[] => {
+// Порядок відкриття клітинок - свій для кожної листівки (стабільний, від id: відкладена листівка
+// показує ті самі відкриті клітинки, хоч би яким номером її потім збирали).
+export const revealOrder = (id: string): number[] => {
     const order = [0, 1, 2, 3, 4, 5, 6, 7, 8];
-    let seed = (card + 1) * 2654435761;
+    let seed = 0;
+    for (let i = 0; i < id.length; i++) seed = (Math.imul(seed, 31) + id.charCodeAt(i)) >>> 0;
+    seed = Math.imul(seed + 1, 2654435761) >>> 0;
     for (let i = order.length - 1; i > 0; i--) {
         seed = (seed * 1103515245 + 12345) >>> 0;
         const j = seed % (i + 1);
@@ -140,6 +148,11 @@ const sanitize = (raw: unknown): SeriesState => {
         lost: r.lost === true || undefined,
         flawless: r.flawless === true || undefined,
         albums: Array.isArray(r.albums) ? r.albums.filter((deck): deck is PostcardDeck => deck === "beach" || deck === "xmas" || deck === "travel") : undefined,
+        progress:
+            r.progress && typeof r.progress === "object"
+                ? Object.fromEntries(Object.entries(r.progress).filter(([id, n]) => findPostcard(id) && typeof n === "number" && n > 0).map(([id, n]) => [id, int(n, 1, SERIES_STEPS - 1, 1)]))
+                : undefined,
+        picked: r.picked === true || undefined,
     };
 };
 
@@ -165,7 +178,7 @@ export const collectedIds = (s: SeriesState = state): Set<string> => new Set(Arr
 // Святкову колоду зібрано всю - далі пляжні, потім «Подорожі світом» (теж незібрані). Зібрано все - колода сезону по колу.
 // Почату листівку (відкрита хоч одна клітинка) не міняємо - її дозбирують, навіть коли івент скінчився.
 const pickCurrentPostcard = () => {
-    if (state.opened > 0) return;
+    if (state.opened > 0 || state.picked) return;
     const got = collectedIds();
     const fresh = (deck: PostcardDeck) => DECKS[deck].find((card) => !got.has(card.id));
     // Порядок колод: сезону, далі класичні (пляжна, «Подорожі світом»).
@@ -174,9 +187,37 @@ const pickCurrentPostcard = () => {
         order.map(fresh).find(Boolean) ??
         DECKS[season][Array.from({ length: state.card }, (_, i) => postcardOf(i)).filter((card) => deckOf(card.id) === season).length % DECKS[season].length];
     if (state.cards?.[state.card] === target.id) return;
+    commit(switchedTo(target.id));
+};
+
+// Стан, де поточна листівка - id: відкриті клітинки поточної відкладаються в progress, а відкладений
+// прогрес обраної повертається. Серця не міняються (інакше перемикання давало б нові серця).
+const switchedTo = (id: string, picked?: boolean): SeriesState => {
+    const current = postcardOf(state.card).id;
+    const progress = { ...state.progress };
+    if (state.opened > 0) progress[current] = state.opened;
+    const opened = progress[id] ?? 0;
+    delete progress[id];
     const cards = Array.from({ length: state.card + 1 }, (_, i) => postcardOf(i).id);
-    cards[state.card] = target.id;
-    commit({ ...state, cards });
+    cards[state.card] = id;
+    return { ...state, cards, opened, progress: Object.keys(progress).length ? progress : undefined, picked };
+};
+
+// Скільки клітинок листівки відкрито: зібрана - усі, поточна - opened, відкладена - з progress.
+export const openedOf = (id: string, s: SeriesState = state): number => {
+    if (collectedIds(s).has(id)) return SERIES_STEPS;
+    if (postcardOf(s.card, s).id === id) return s.opened;
+    return s.progress?.[id] ?? 0;
+};
+
+// Гравець обрав листівку в альбомі: далі збирається вона (зібрану - не можна, її лише дивляться).
+export const selectPostcard = (id: string): void => {
+    if (collectedIds().has(id) || !findPostcard(id)) return;
+    if (postcardOf(state.card).id === id) {
+        if (!state.picked) commit({ ...state, picked: true });
+        return;
+    }
+    commit(switchedTo(id, true));
 };
 
 export const setSeriesSeason = (deck: PostcardDeck): void => {
@@ -249,12 +290,12 @@ export const recordSeriesGame = (result: "win" | "draw" | "lose"): SeriesOutcome
         commit({ ...state, hearts, lost: true });
         return { kind: "lose", hearts };
     }
-    const cell = revealOrder(state.card)[state.opened];
+    const cell = revealOrder(postcardOf(state.card).id)[state.opened];
     const opened = state.opened + 1;
     if (opened >= SERIES_STEPS) {
         const card = state.card;
         const cards = Array.from({ length: card + 1 }, (_, i) => postcardOf(i).id);
-        const next: SeriesState = { ...state, card: card + 1, opened: 0, hearts: SERIES_HEARTS, cards, lost: undefined, flawless: !state.lost || undefined };
+        const next: SeriesState = { ...state, card: card + 1, opened: 0, hearts: SERIES_HEARTS, cards, lost: undefined, flawless: !state.lost || undefined, picked: undefined };
         const deck = deckOf(cards[card]);
         const got = collectedIds(next);
         const album =
@@ -272,6 +313,24 @@ export const refillHearts = (): void => commit({ ...state, hearts: SERIES_HEARTS
 
 // Почати поточну листівку заново (відкриті клітинки ховаються).
 export const restartCard = (): void => commit({ ...state, opened: 0, hearts: SERIES_HEARTS });
+
+// Листівки, між якими гортають стрілки біля поля: незібрані - колода сезону, далі пляжна й
+// «Подорожі світом» (той самий порядок, що й авто-вибір). Поточна - завжди в списку.
+export const postcardChoices = (s: SeriesState = state): string[] => {
+    const got = collectedIds(s);
+    const order = [...new Set<PostcardDeck>([season, "beach", "travel"])];
+    const ids = order.flatMap((deck) => DECKS[deck].filter((card) => !got.has(card.id)).map((card) => card.id));
+    const current = postcardOf(s.card, s).id;
+    return ids.includes(current) ? ids : [current, ...ids];
+};
+
+// Перейти на сусідню незібрану листівку (прогрес поточної відкладається).
+export const stepPostcard = (delta: number): void => {
+    const ids = postcardChoices();
+    if (ids.length < 2) return;
+    const i = ids.indexOf(postcardOf(state.card).id);
+    selectPostcard(ids[(i + delta + ids.length) % ids.length]);
+};
 
 // --- запуск партії серії ---
 

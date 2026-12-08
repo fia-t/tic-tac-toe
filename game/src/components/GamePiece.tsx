@@ -53,12 +53,8 @@ const ripplePulse = keyframes`
     100% { opacity: 0; transform: translateX(-50%) scale(1.5); }
 `;
 
-// Пульс фішок переможної лінії - стартує після того, як фішка "сіла" (680 мс),
-// три рази, і лишає золоте світіння, доки гравець не почне нову партію.
-const winPulse = keyframes`
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.14); }
-`;
+// Фішки переможної лінії - статичне золоте світіння, доки гравець не почне нову партію.
+// (Пульс-збільшення прибрано: виглядало як "підстрибування" гри перед вікном результату.)
 
 // Подвійне світіння: щільне біле ядро читається навіть на світлих/жовтих фонах тем,
 // золотий ореол - на темних (у зимовому скіні - блакитний, див. themeFxStyles).
@@ -73,11 +69,6 @@ export const WinningHighlight = styled.div<{ $active: boolean }>`
     width: 100%;
     height: 100%;
     ${({ $active }) => ($active ? `filter: ${winGlow};` : "")}
-    animation: ${({ $active }) => ($active ? winPulse : "none")} 520ms ease-in-out 700ms 3;
-
-    @media (prefers-reduced-motion: reduce) {
-        animation: none;
-    }
 `;
 
 const reducedFade = keyframes`
@@ -88,11 +79,6 @@ const reducedFade = keyframes`
 const PieceWrapper = styled.div<{ $tx: number; $rotStart: number; $rotRest: number; $winning: boolean }>`
     position: relative;
     ${({ $winning }) => ($winning ? `filter: ${winGlow};` : "")}
-    animation: ${({ $winning }) => ($winning ? winPulse : "none")} 520ms ease-in-out 700ms 3;
-
-    @media (prefers-reduced-motion: reduce) {
-        animation: none;
-    }
 
     width: 70%;
     height: 70%;

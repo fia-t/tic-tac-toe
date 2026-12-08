@@ -440,12 +440,12 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
     const t = useT();
     const double = useWinDouble(result, summary);
     const streak = useProfile().stats.currentStreak;
-    // Білд CrazyGames: вікно з'являється не одразу - спершу видно фінальну позицію, пульс
+    // Білд CrazyGames: вікно з'являється не одразу - спершу видно фінальну позицію, світіння
     // переможної лінії й конфеті (інакше вікно миттєво закривало поле).
     const [shown, setShown] = useState(!BEACH_FX);
     useEffect(() => {
         if (shown) return;
-        const timer = setTimeout(() => setShown(true), result === "win" ? 1400 : 1000);
+        const timer = setTimeout(() => setShown(true), result === "win" ? 900 : 800);
         return () => clearTimeout(timer);
         // eslint-disable-next-line react-hooks/exhaustive-deps -- затримка лише при появі вікна
     }, []);
