@@ -5,7 +5,8 @@ import { createPortal } from "react-dom";
 import styled from "styled-components";
 import { IconClose } from "@game/components/GameIcons";
 import { Overlay } from "@game/components/gameStyles";
-import { ModalCard, ModalCloseButton, ModalTitle, PillButton } from "@game/components/onlineStyles";
+import { ModalCloseButton, ModalTitle, PillButton } from "@game/components/onlineStyles";
+import { FitModalCard } from "@game/components/FitModalCard";
 import { InfoPill } from "@game/components/pageStyles";
 import { Star } from "@game/components/DailyChallenge";
 import { AD_REWARD_COINS, earnCoins, useWallet } from "@game/lib/wallet";
@@ -27,7 +28,7 @@ const Dim = styled(Overlay)`
     z-index: 1500;
 `;
 
-const Card = styled(ModalCard)`
+const Card = styled(FitModalCard)`
     z-index: 1501;
     display: flex;
     flex-direction: column;

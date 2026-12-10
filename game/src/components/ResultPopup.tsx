@@ -2,7 +2,8 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
 import styled, { css, keyframes } from "styled-components";
 import { Overlay } from "@game/components/gameStyles";
-import { ModalCard, ModalCloseButton, PillButton } from "@game/components/onlineStyles";
+import { ModalCloseButton, PillButton } from "@game/components/onlineStyles";
+import { FitModalCard } from "@game/components/FitModalCard";
 import { IconClose } from "@game/components/GameIcons";
 import { buttonTone } from "@game/components/GameButton";
 import { Coin } from "@game/components/SkinShop";
@@ -79,9 +80,14 @@ const COMPACT_ON_SHORT = Boolean(process.env.GAME_TARGET);
 const SHORT = "@media (max-height: 640px)";
 
 // Тексти вікна трохи більші за звичайні модалки (і кнопки - через --btn-fs-add).
-const Card = styled(ModalCard)`
+const Card = styled(FitModalCard)`
     text-align: center;
     --btn-fs-add: 2px;
+
+    /* Підписи кнопок - завжди в один рядок. */
+    button {
+        white-space: nowrap;
+    }
 
     ${COMPACT_ON_SHORT &&
     css`
@@ -101,17 +107,18 @@ const Card = styled(ModalCard)`
     `}
 `;
 
-// Нижні кнопки: на низькому екрані - в один ряд.
+// Нижні кнопки: на низькому екрані - в один ряд (що не влазить - наступним рядом, а не переносом тексту).
 const Actions = styled.div`
     ${COMPACT_ON_SHORT &&
     css`
         ${SHORT} {
             display: flex;
+            flex-wrap: wrap;
             gap: 10px;
             margin-top: 8px;
 
             & > button {
-                flex: 1;
+                flex: 1 1 auto;
                 width: auto;
                 margin-top: 0;
             }

@@ -11,6 +11,7 @@ import { ModIcon } from "@game/components/GameOptions";
 import { Coin } from "@game/components/SkinShop";
 import { Overlay } from "@game/components/gameStyles";
 import { ModalCard, ModalCloseButton } from "@game/components/onlineStyles";
+import { FitModalCard } from "@game/components/FitModalCard";
 import { IconClose } from "@game/components/GameIcons";
 import { addGameEventListener, trackEvent } from "@game/lib/firebase";
 import { DailyMode, getDailyRun, setDailyRun, type DailyTemplate } from "@game/lib/daily";
@@ -1138,7 +1139,7 @@ export const SeriesAlbum: React.FC<{ onClose: () => void; onPlay?: (mode: DailyM
             {viewed && (
                 <>
                     <Overlay onClick={() => setView(null)} style={{ zIndex: 1602 }} />
-                    <ModalCard
+                    <FitModalCard
                         role="dialog"
                         aria-modal="true"
                         aria-label={postcardNameById(viewed.id, t)}
@@ -1176,7 +1177,7 @@ export const SeriesAlbum: React.FC<{ onClose: () => void; onPlay?: (mode: DailyM
                                 )}
                             </>
                         )}
-                    </ModalCard>
+                    </FitModalCard>
                 </>
             )}
         </>,
@@ -1416,7 +1417,7 @@ export const SeriesResults: React.FC<{ onStart: (mode: DailyMode) => void; onMen
         return (
             <>
                 <Overlay style={{ zIndex: 1600 }} />
-                <ModalCard role="dialog" aria-modal="true" aria-labelledby="series-lost-title" style={{ zIndex: 1601, textAlign: "center" }}>
+                <FitModalCard role="dialog" aria-modal="true" aria-labelledby="series-lost-title" style={{ zIndex: 1601, textAlign: "center" }}>
                     <Eyebrow>{t("seriesCardName", { name: postcardName(res.card, t) })}</Eyebrow>
                     <h2 id="series-lost-title" style={{ margin: "6px 0 12px", color: "#c8392c" }}>
                         {t("seriesLostTitle")}
@@ -1459,7 +1460,7 @@ export const SeriesResults: React.FC<{ onStart: (mode: DailyMode) => void; onMen
                             {t("backToMenu")}
                         </GameButton>
                     </RescueActions>
-                </ModalCard>
+                </FitModalCard>
             </>
         );
     }

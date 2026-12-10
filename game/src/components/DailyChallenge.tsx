@@ -3,7 +3,8 @@ import { IconClose } from "@game/components/GameIcons";
 import React, { useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import { Overlay } from "@game/components/gameStyles";
-import { ModalCard, ModalCloseButton, ModalTitle, ModalSubtitle, PillButton } from "@game/components/onlineStyles";
+import { ModalCloseButton, ModalTitle, ModalSubtitle, PillButton } from "@game/components/onlineStyles";
+import { FitModalCard } from "@game/components/FitModalCard";
 import { addGameEventListener, trackEvent } from "@game/lib/firebase";
 import { setDifficultyOverride } from "@game/lib/difficulty";
 import { setModifierOverride } from "@game/lib/modifiers";
@@ -241,7 +242,7 @@ export const DailyChallenge: React.FC<DailyChallengeProps> = ({ onStart, getShar
             {view && (
                 <>
                     <Overlay onClick={closeAll} style={{ zIndex: 1600 }} />
-                    <ModalCard role="dialog" aria-modal="true" aria-labelledby="daily-title" onClick={(e) => e.stopPropagation()} style={{ zIndex: 1601 }}>
+                    <FitModalCard role="dialog" aria-modal="true" aria-labelledby="daily-title" onClick={(e) => e.stopPropagation()} style={{ zIndex: 1601 }}>
                         <ModalCloseButton onClick={closeAll} aria-label={t("close")}>
                     <IconClose size={16} />
                 </ModalCloseButton>
@@ -289,7 +290,7 @@ export const DailyChallenge: React.FC<DailyChallengeProps> = ({ onStart, getShar
                                 {t("close")}
                             </PillButton>
                         </div>
-                    </ModalCard>
+                    </FitModalCard>
                 </>
             )}
         </>

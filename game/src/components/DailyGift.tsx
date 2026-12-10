@@ -1,6 +1,6 @@
 "use client";
 import { watchRewardedAd } from "@game/lib/adTracking";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import styled, { css, keyframes } from "styled-components";
 import { IconClose } from "@game/components/GameIcons";
@@ -13,6 +13,7 @@ import { assetUrl } from "@game/lib/assets";
 import { useT } from "@game/lib/i18n";
 import { SHOP_THEMES, Theme, skinPrice } from "@game/lib/themes";
 import { todayKey } from "@game/lib/daily";
+import { useFitHeight } from "@game/lib/fitHeight";
 import { BoosterKind, GIFT_DAYS, WalletState, addBoosters, earnCoins, giftStatus, markGiftClaimed, startSkinTrial, useWallet } from "@game/lib/wallet";
 
 // Подарунок дня - після завантаження гри, раз на день. Тиждень подарунків - ігрове поле 3×3 "Класики":
@@ -124,9 +125,9 @@ const Board = styled.div`
     inset: 0;
     z-index: 1501;
     margin: auto;
-    /* Плитки квадратні, тож висота картки росте з шириною: на низькому екрані (портал) звужуємо
-       картку за висотою, щоб усе вміщалось без скролу. */
-    width: min(92vw, 460px, calc(100dvh - 150px));
+    /* Картка завжди на всю доступну ширину (кнопки внизу не звужуються й не переносять підпис);
+       на низькому екрані звужується лише поле 3×3 (див. Grid). Без скролу - див. useFitHeight. */
+    width: min(92vw, 460px);
     height: fit-content;
     max-height: calc(100dvh - 16px);
     overflow-y: auto;
@@ -150,7 +151,6 @@ const Board = styled.div`
     }
 
     @media (max-height: 640px) {
-        width: min(92vw, 460px, calc(100dvh - 140px));
         padding: 12px 14px 12px;
         border-width: 6px;
     }
@@ -181,8 +181,12 @@ const Close = styled(ModalCloseButton)`
 const Grid = styled.div`
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    /* Плитки квадратні: висота поля = ширина, тож на низькому екрані поле вужче за картку
+       (але не дрібніше 250px - далі вікно цілком зменшує useFitHeight). */
+    width: min(100%, max(250px, calc(100dvh - 230px)));
+    box-sizing: border-box;
     gap: 10px;
-    margin: 16px 0;
+    margin: 16px auto;
     padding: 8px;
     border-radius: 22px;
     box-shadow:
@@ -191,13 +195,13 @@ const Grid = styled.div`
 
     @media (max-width: 480px) {
         gap: 7px;
-        margin: 12px 0;
+        margin: 12px auto;
         padding: 6px;
     }
 
     @media (max-height: 640px) {
         gap: 7px;
-        margin: 8px 0 10px;
+        margin: 8px auto 10px;
         padding: 6px;
     }
 `;
@@ -346,6 +350,11 @@ const Buttons = styled.div<{ $two: boolean }>`
     display: grid;
     grid-template-columns: ${({ $two }) => ($two ? "1fr 1fr" : "1fr")};
     gap: 10px;
+
+    /* Підписи кнопок - завжди в один рядок. */
+    button {
+        white-space: nowrap;
+    }
 `;
 
 export const AdButton = styled.span`
@@ -551,6 +560,9 @@ export const DailyGift: React.FC<{ onRewardedAd?: () => Promise<boolean>; onClos
     const [claimed, setClaimed] = useState<number | null>(null);
     const [doubled, setDoubled] = useState(false);
     const [watching, setWatching] = useState(false);
+    // Вікно завжди вміщується без прокрутки: на низькому екрані пропорційно зменшується.
+    const boardRef = useRef<HTMLDivElement>(null);
+    useFitHeight(boardRef, 8);
     const status = giftStatus(today, wallet);
     const day = claimed ?? status.day;
     const gifts = Array.from({ length: GIFT_DAYS }, (_, i) => giftFor(i, wallet));
@@ -644,7 +656,7 @@ export const DailyGift: React.FC<{ onRewardedAd?: () => Promise<boolean>; onClos
     return createPortal(
         <>
             <Dim onClick={onClose} />
-            <Board role="dialog" aria-modal="true" aria-labelledby="gift-title">
+            <Board ref={boardRef} role="dialog" aria-modal="true" aria-labelledby="gift-title">
                 <Close onClick={onClose} aria-label={t("close")}>
                     <IconClose size={16} />
                 </Close>

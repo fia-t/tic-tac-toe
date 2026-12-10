@@ -11,7 +11,8 @@ import { albumArt } from "@game/components/AlbumArt";
 import { InlineBanner, SideBanners } from "@game/components/AdBanner";
 import { HomeGreeting, HomePage, HomeScroll, HomeTabs, MENU_SIDE_BANNERS, InfoTip, Tab, Tabs, type PanelTab } from "@game/components/HomeScreen";
 import { Overlay } from "@game/components/gameStyles";
-import { ModalCard, ModalCloseButton } from "@game/components/onlineStyles";
+import { ModalCloseButton } from "@game/components/onlineStyles";
+import { FitModalCard } from "@game/components/FitModalCard";
 import { IconClose } from "@game/components/GameIcons";
 import { addGameEventListener, trackEvent } from "@game/lib/firebase";
 import { setDifficultyOverride } from "@game/lib/difficulty";
@@ -506,7 +507,7 @@ const LevelInfo: React.FC<{ index: number; onClose: () => void; onStart: (mode: 
     return (
         <>
             <Overlay onClick={onClose} style={{ zIndex: 1600 }} />
-            <ModalCard role="dialog" aria-modal="true" aria-labelledby="level-info-title" style={{ zIndex: 1601 }}>
+            <FitModalCard role="dialog" aria-modal="true" aria-labelledby="level-info-title" style={{ zIndex: 1601 }}>
                 <ModalCloseButton onClick={onClose} aria-label={t("close")}>
                     <IconClose size={16} />
                 </ModalCloseButton>
@@ -579,7 +580,7 @@ const LevelInfo: React.FC<{ index: number; onClose: () => void; onStart: (mode: 
                 >
                     {have ? t("campaignReplay") : level.boss ? t("campaignFight") : t("homePlay")}
                 </GameButton>
-            </ModalCard>
+            </FitModalCard>
         </>
     );
 };
