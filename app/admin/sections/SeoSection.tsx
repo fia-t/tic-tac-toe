@@ -1,7 +1,6 @@
 "use client";
 import React from "react";
 import { SEO_PAGES } from "@/app/lib/seo/pages";
-import { blogPosts } from "@/app/lib/blog/posts";
 import { siteConfig } from "@/app/lib/seo/site-config";
 import { Section, SectionTitle, TableWrap, Table, Th, Td } from "@/app/admin/adminStyles";
 
@@ -57,29 +56,6 @@ export const SeoSection: React.FC = () => {
                 </TableWrap>
             </Section>
 
-            <Section>
-                <SectionTitle>Статті блогу ({blogPosts.length})</SectionTitle>
-                <TableWrap>
-                    <Table>
-                        <thead>
-                            <tr>
-                                <Th>Шлях</Th>
-                                <Th>Title</Th>
-                                <Th>Description</Th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {blogPosts.map((post) => (
-                                <tr key={post.slug}>
-                                    <Td>/blog/{post.slug}</Td>
-                                    <Td style={{ whiteSpace: "normal", minWidth: 200 }}>{post.title}</Td>
-                                    <Td style={{ whiteSpace: "normal", minWidth: 280 }}>{post.description}</Td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </Table>
-                </TableWrap>
-            </Section>
         </>
     );
 };

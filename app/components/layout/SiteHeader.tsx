@@ -5,16 +5,11 @@ import styles from "@/app/(marketing)/marketing.module.css";
 export async function SiteHeader() {
   const dict = await getDictionary("en");
 
+  // Правила, поради й інші ігри - на сайті-каталозі anytimegames.net (старі адреси шле туди worker.ts, 301)
   const links = [
     { href: "/", label: dict.nav.home },
-    { href: "/play-vs-ai", label: dict.nav.playVsAi },
-    { href: "/play-vs-friend", label: dict.nav.playVsFriend },
-    { href: "/multiplayer", label: dict.nav.multiplayer },
-    { href: "/daily-challenge", label: dict.nav.dailyChallenge },
-    { href: "/leaderboard", label: dict.nav.leaderboard },
-    { href: "/how-to-play", label: dict.nav.howToPlay },
-    { href: "/tic-tac-toe-rules", label: dict.nav.rules },
-    { href: "/blog", label: dict.nav.blog },
+    { href: "https://anytimegames.net/guides/", label: dict.nav.guides },
+    { href: "https://anytimegames.net/", label: dict.nav.moreGames },
     { href: "/about", label: dict.nav.about },
     { href: "/contact", label: dict.nav.contact },
   ];

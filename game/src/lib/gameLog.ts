@@ -49,6 +49,15 @@ export type GameLogEntry = {
 
 const gameLogsCollection = "gameLogs";
 
+// Браузер власниці: anytimegames.net/?me=1 ставить цю cookie для сайту й усіх ігор - у статистику він не йде.
+export const isOwnerBrowser = (): boolean => {
+    try {
+        return /(?:^|;\s*)ag-me=1/.test(document.cookie);
+    } catch {
+        return false;
+    }
+};
+
 const PLAYER_KEY = "ttt-player-id";
 let memoryPlayerId: string | null = null;
 
@@ -85,7 +94,7 @@ const getPlayerId = (): string | null => {
 // перевіряють лише форму документа), щоб офлайн vs-AI режим не тягнув за
 // собою анонімний вхід.
 export const logGameResult = (mode: GameMode, outcome: GameOutcome): void => {
-    if (!isFirebaseConfigured || isLocalDev) return;
+    if (!isFirebaseConfigured || isLocalDev || isOwnerBrowser()) return;
     const player = getPlayerId();
     const device = getDevice();
     void addDoc(collection(getFirebaseDb(), gameLogsCollection), {

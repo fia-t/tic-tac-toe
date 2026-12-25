@@ -5,6 +5,7 @@ type BuildMetadataOptions = {
   title: string;
   description: string;
   path: string;
+  canonical?: string; // коли головна для пошуку - інша сторінка
   keywords?: string[];
   image?: string;
   noindex?: boolean;
@@ -17,6 +18,7 @@ export function buildMetadata({
   title,
   description,
   path,
+  canonical,
   keywords = [],
   image = "/opengraph-image",
   noindex = false,
@@ -26,11 +28,11 @@ export function buildMetadata({
   const fullTitle = path === "/" ? title : `${title} | ${siteConfig.name}`;
 
   return {
-    title: fullTitle,
+    title: { absolute: fullTitle },
     description,
     keywords: [...new Set([...keywords, ...siteConfig.keywords])],
     alternates: {
-      canonical: url,
+      canonical: canonical ?? url,
     },
     robots: noindex
       ? { index: false, follow: false }

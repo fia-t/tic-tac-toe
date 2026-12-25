@@ -12,6 +12,8 @@ export type Dictionary = {
     about: string;
     contact: string;
     menu: string;
+    guides: string;
+    moreGames: string;
   };
   footer: {
     tagline: string;
@@ -47,6 +49,8 @@ const dictionary: Dictionary = {
     about: "About",
     contact: "Contact",
     menu: "Menu",
+    guides: "Guides",
+    moreGames: "More games",
   },
   footer: {
     tagline: "Free Tic Tac Toe online - vs AI, with friends, or multiplayer.",

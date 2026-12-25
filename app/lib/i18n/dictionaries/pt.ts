@@ -14,6 +14,8 @@ const dictionary: Dictionary = {
     about: "Sobre",
     contact: "Contato",
     menu: "Menu",
+    guides: "Guias",
+    moreGames: "Mais jogos",
   },
   footer: {
     tagline: "Jogo da velha online grátis - contra a IA, com amigos ou multijogador.",

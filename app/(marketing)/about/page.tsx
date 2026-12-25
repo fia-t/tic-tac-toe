@@ -5,7 +5,7 @@ import { Breadcrumbs } from "@/app/components/seo/Breadcrumbs";
 import styles from "../marketing.module.css";
 
 export const metadata: Metadata = buildMetadata({
-  title: "About Tic Tac Toe Online",
+  title: "About the Game and Playing with a Friend",
   description:
     "Tic Tac Toe Online is a free, no-download browser game with AI, friend, and real-time multiplayer modes. Learn what we're building and why.",
   path: "/about",
@@ -29,22 +29,24 @@ export default function AboutPage() {
 
         <h2>What you can play</h2>
         <ul>
-          <li>A classic Traditional mode against a heuristic AI opponent.</li>
-          <li>A tougher Ultimate Tic Tac Toe mode for a deeper strategic challenge.</li>
-          <li>Real-time online play with a friend via a shareable invite link, in 3×3 or 9×9.</li>
+          <li>Classic 3×3 and a bigger 5×5 board against a bot with three levels: Easy, Medium and Master.</li>
+          <li>Ultimate Tic Tac Toe: nine small boards inside a big one, for a deeper challenge.</li>
+          <li>Online play with a friend by invite link, on 3×3, 5×5 or Ultimate.</li>
+          <li>A daily challenge and an 18-level campaign.</li>
         </ul>
+
+        <h2>How to play tic tac toe with a friend online</h2>
+        <p>
+          Open the game, go to the Online tab and choose a board. The game makes a room with its own
+          link: send it to your friend. They open it in their browser and join the match, with no
+          account and nothing to install.
+        </p>
 
         <h2>How it&apos;s built</h2>
         <p>
           The game is built with Next.js and React for the interface, and Firebase for real-time
           multiplayer state - so moves sync between players the instant they happen, with no page
           refresh required.
-        </p>
-
-        <h2>What&apos;s next</h2>
-        <p>
-          We&apos;re actively working on a daily challenge mode and a public leaderboard - see their
-          pages for details on what&apos;s coming.
         </p>
 
         <div className={styles.ctaRow}>

@@ -104,7 +104,10 @@ service cloud.firestore {
     function isValidPlayer(data) {
       return data.keys().hasOnly(['name', 'qsId', 'source', 'hosts', 'firstSeen', 'lastPlayed', 'games', 'wins', 'draws',
           'losses', 'onlineWins', 'level', 'xp', 'coins', 'campaignStars', 'dailyStreak', 'rating', 'ratedPlayed',
-          'difficulties', 'lastDifficulty'])
+          'difficulties', 'lastDifficulty', 'page', 'lang', 'seconds'])
+        && (!('page' in data) || (data.page is string && data.page.size() <= 200))
+        && (!('lang' in data) || (data.lang is string && data.lang.size() <= 8))
+        && (!('seconds' in data) || (data.seconds is number && data.seconds >= 0))
         && (!('difficulties' in data) || (data.difficulties is map && data.difficulties.keys().hasOnly(['easy', 'medium', 'master'])))
         && (!('lastDifficulty' in data) || data.lastDifficulty in ['easy', 'medium', 'master'])
         && data.name is string && data.name.size() <= 60

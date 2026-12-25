@@ -609,6 +609,31 @@ const api = async (request: Request, env: Env, url: URL): Promise<Response> => {
     }
 };
 
+// Статті й SEO-сторінки переїхали на сайт-каталог anytimegames.net (гайди), 2026-12. Старі адреси - 301,
+// щоб пошук передав їх новим сторінкам. Шляхи - також у run_worker_first (wrangler.jsonc).
+const CATALOG = "https://anytimegames.net";
+const MOVED: Record<string, string> = {
+    "/tic-tac-toe-rules": "/guides/ultimate-tic-tac-toe-rules/",
+    "/blog/best-tic-tac-toe-strategies": "/guides/how-to-never-lose-tic-tac-toe/",
+    "/blog/how-to-never-lose-tic-tac-toe": "/guides/how-to-never-lose-tic-tac-toe/",
+    "/blog/how-ai-plays-tic-tac-toe": "/guides/how-the-tic-tac-toe-bot-thinks/",
+    "/blog": "/guides/",
+    "/blog/history-of-tic-tac-toe": "/guides/",
+    "/blog/best-browser-games": "/",
+    "/blog/html5-games": "/",
+    "/how-to-play": "/games/tic-tac-toe-online/",
+    "/play-vs-ai": "/games/tic-tac-toe-online/",
+    "/play-vs-friend": "/games/tic-tac-toe-online/",
+    "/multiplayer": "/games/tic-tac-toe-online/",
+    "/daily-challenge": "/games/tic-tac-toe-online/",
+    "/leaderboard": "/games/tic-tac-toe-online/",
+};
+export const movedTo = (pathname: string): string | null => {
+    const path = pathname.length > 1 ? pathname.replace(/(\.html)?\/?$/, "") : pathname;
+    if (MOVED[path]) return CATALOG + MOVED[path];
+    return path.startsWith("/blog/") ? CATALOG + "/guides/" : null;   // будь-яка інша стара стаття
+};
+
 // The site's header above the game (../../anytimegames-site/scripts/bar-shell.mjs, 2026-12-25): a person who opens the page gets the shell
 // with the game in a frame (?ag=1). Portals' frames, the admin's previews and ZIP builders, search engines get the game itself, as before.
 const BAR_OFF = /[?&](preview|release|showcase|dev|bridge|nobar|sdk[\w-]*)(=|&|$)/;
@@ -629,10 +654,12 @@ async function withBar(request: Request, env: Env, url: URL, file: string, canon
   return new Response(html, { headers: out.headers });
 }
 
-const HOME = "https://tictactoe.anytimegames.net";
+const HOME = "https://anytimegames.net/games/tic-tac-toe-online/"; // головна сторінка гри для Google - у каталозі (app/lib/seo/site-config.ts, catalogUrl)
 const worker = {
     async fetch(request: Request, env: Env): Promise<Response> {
         const url = new URL(request.url);
+        const moved = movedTo(url.pathname);
+        if (moved) return Response.redirect(moved, 301);
         if (url.pathname.startsWith("/api/")) return api(request, env, url);
         if (url.pathname === "/game" || url.pathname.startsWith("/game/")) return gameProxy(url, env);
 

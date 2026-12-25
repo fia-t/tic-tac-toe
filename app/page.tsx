@@ -2,13 +2,15 @@ import type { Metadata } from "next";
 import { TicTacToeEntry } from "@/app/components/TicTacToeEntry";
 import { Container } from "@game/components/gameStyles";
 import { buildMetadata } from "@/app/lib/seo/metadata";
+import { siteConfig } from "@/app/lib/seo/site-config";
 
 export const metadata: Metadata = buildMetadata({
-  title: "Play Tic Tac Toe Online - Free, No Download",
+  title: "Tic Tac Toe Online Free - Play with a Friend or vs AI",
   description:
-    "Play Tic Tac Toe online for free. Challenge a smart AI, play with a friend via invite link, or battle in real-time multiplayer - no download, no signup.",
+    "Free tic tac toe online: send a friend a link and play together, or beat a bot on 3×3, 5×5 and Ultimate boards. No download, no sign-up.",
   path: "/",
-  keywords: ["play tic tac toe online", "free tic tac toe game"],
+  canonical: siteConfig.catalogUrl,
+  keywords: ["play tic tac toe online", "free tic tac toe game", "tic tac toe with a friend"],
 });
 
 // Домашня сторінка навмисно лишається ПОЗА (marketing) route group - це full-bleed
@@ -35,7 +37,7 @@ export default function Home() {
           border: 0,
         }}
       >
-        Play Tic Tac Toe Online Free - vs AI, with Friends, or Multiplayer
+        Play Tic Tac Toe Online Free - with a Friend or vs AI
       </h1>
       <Container>
         <TicTacToeEntry />

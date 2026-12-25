@@ -12,6 +12,7 @@ import { closePanel, openPanel, useOpenPanel } from "@game/lib/ui";
 import { setInvitesEnabled, useInvitesEnabled } from "@game/lib/presence";
 import { isFullscreenSupported, toggleFullscreen, useFullscreen } from "@game/lib/fullscreen";
 import { SettingsLegalLinks } from "@game/components/LegalLinks";
+import { MORE_GAMES_URL, moreGamesLabel, moreGamesShown } from "@game/lib/moreGames";
 
 // Кнопка-шестерня в правому верхньому куті (на місці колишнього перемикача звуку) і вікно
 // налаштувань: звук і мова. Над полем, але під BlockingOverlay порталу (z-index 2000).
@@ -53,6 +54,19 @@ const RowLabel = styled.span`
     font-size: 16px;
     font-weight: 800;
     color: #49301f;
+`;
+
+const MoreLink = styled.a`
+    display: inline-flex;
+    align-items: center;
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 12px;
+    background: #f6e2b8;
+    box-shadow: inset 0 -3px 0 #ebcb98;
+    color: #49301f;
+    font-weight: 800;
+    text-decoration: none;
 `;
 
 // Мов дев'ять - список, а не ряд кнопок.
@@ -168,6 +182,9 @@ export const SettingsButton: React.FC<{ inline?: boolean; round?: boolean }> = (
     const muted = useMuted();
     const invites = useInvitesEnabled();
     const locale = useLocale();
+    // після монтування: серверний рендер не має window і мусить збігтися з першим клієнтським
+    const [showMore, setShowMore] = React.useState(false);
+    React.useEffect(() => setShowMore(moreGamesShown()), []);
 
     return (
         <>
@@ -224,6 +241,14 @@ export const SettingsButton: React.FC<{ inline?: boolean; round?: boolean }> = (
                                 ))}
                             </LanguageSelect>
                         </Row>
+                        {showMore && (
+                            <Row>
+                                <RowLabel>{moreGamesLabel(locale)}</RowLabel>
+                                <MoreLink href={MORE_GAMES_URL} target="_blank" rel="noopener">
+                                    anytimegames.net ↗
+                                </MoreLink>
+                            </Row>
+                        )}
                         <SettingsLegalLinks />
                     </ModalCard>
                 </>

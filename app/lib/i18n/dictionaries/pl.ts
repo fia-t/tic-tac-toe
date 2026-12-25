@@ -14,6 +14,8 @@ const dictionary: Dictionary = {
     about: "O nas",
     contact: "Kontakt",
     menu: "Menu",
+    guides: "Poradniki",
+    moreGames: "Więcej gier",
   },
   footer: {
     tagline: "Darmowe kółko i krzyżyk online - z SI, ze znajomymi albo w multiplayerze.",

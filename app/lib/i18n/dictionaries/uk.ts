@@ -14,6 +14,8 @@ const dictionary: Dictionary = {
     about: "Про нас",
     contact: "Контакти",
     menu: "Меню",
+    guides: "Гайди",
+    moreGames: "Інші ігри",
   },
   footer: {
     tagline: "Безкоштовні хрестики-нулики онлайн - з ШІ, з другом або в мультиплеєрі.",

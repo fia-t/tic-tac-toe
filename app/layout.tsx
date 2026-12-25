@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
   },
   alternates: {
-    canonical: siteConfig.url,
+    canonical: siteConfig.catalogUrl,
   },
   openGraph: {
     type: "website",

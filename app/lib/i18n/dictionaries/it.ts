@@ -14,6 +14,8 @@ const dictionary: Dictionary = {
     about: "Chi siamo",
     contact: "Contatti",
     menu: "Menu",
+    guides: "Guide",
+    moreGames: "Altri giochi",
   },
   footer: {
     tagline: "Tris gratis online - contro l'IA, con amici o in multigiocatore.",

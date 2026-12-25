@@ -14,6 +14,8 @@ const dictionary: Dictionary = {
     about: "Over ons",
     contact: "Contact",
     menu: "Menu",
+    guides: "Gidsen",
+    moreGames: "Meer spellen",
   },
   footer: {
     tagline: "Gratis boter-kaas-en-eieren online - tegen de AI, met vrienden of multiplayer.",

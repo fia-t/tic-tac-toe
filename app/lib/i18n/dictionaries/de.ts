@@ -14,6 +14,8 @@ const dictionary: Dictionary = {
     about: "Über uns",
     contact: "Kontakt",
     menu: "Menü",
+    guides: "Ratgeber",
+    moreGames: "Weitere Spiele",
   },
   footer: {
     tagline: "Kostenloses Tic Tac Toe online - gegen KI, mit Freunden oder im Mehrspielermodus.",

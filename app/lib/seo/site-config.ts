@@ -8,11 +8,13 @@ export const siteConfig = {
   shortName: "TicTacToe",
   legalName: "Tic Tac Toe Online",
   url: rawSiteUrl.replace(/\/$/, ""),
+  // Головна сторінка гри для Google - у каталозі сайту (2026-12-25): там є текст, тут лише сама гра.
+  catalogUrl: "https://anytimegames.net/games/tic-tac-toe-online/",
   defaultLocale: "en",
   themeColor: "#8B4513",
   backgroundColor: "#1a1208",
   description:
-    "Play Tic Tac Toe online for free - challenge a smart AI, play with a friend on one device, or battle in real-time multiplayer. No download, no signup required.",
+    "Play Tic Tac Toe online for free - challenge a smart AI, invite a friend with a link, or play a quick online match. No download, no signup required.",
   keywords: [
     "tic tac toe",
     "tic tac toe online",

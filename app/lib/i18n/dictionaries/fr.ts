@@ -14,6 +14,8 @@ const dictionary: Dictionary = {
     about: "À propos",
     contact: "Contact",
     menu: "Menu",
+    guides: "Guides",
+    moreGames: "Plus de jeux",
   },
   footer: {
     tagline: "Morpion gratuit en ligne - contre l'IA, entre amis ou en multijoueur.",

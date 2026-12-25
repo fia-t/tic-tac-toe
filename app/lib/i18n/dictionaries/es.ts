@@ -14,6 +14,8 @@ const dictionary: Dictionary = {
     about: "Acerca de",
     contact: "Contacto",
     menu: "Menú",
+    guides: "Guías",
+    moreGames: "Más juegos",
   },
   footer: {
     tagline: "Tres en raya online gratis - contra la IA, con amigos o en multijugador.",

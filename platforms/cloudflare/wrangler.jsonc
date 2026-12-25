@@ -24,6 +24,11 @@
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page",
     // лише це йде через worker.ts; решта - статичні файли
-    "run_worker_first": ["/", "/api/*", "/game", "/game/*", "/play", "/play/*"]
+    // + старі статті й SEO-сторінки: worker.ts (MOVED) шле їх 301 на anytimegames.net
+    "run_worker_first": ["/", "/api/*", "/game", "/game/*", "/play", "/play/*",
+      "/blog", "/blog/*", "/blog.html", "/tic-tac-toe-rules", "/tic-tac-toe-rules/", "/tic-tac-toe-rules.html",
+      "/how-to-play", "/how-to-play/", "/how-to-play.html", "/play-vs-ai", "/play-vs-ai/", "/play-vs-ai.html",
+      "/play-vs-friend", "/play-vs-friend/", "/play-vs-friend.html", "/multiplayer", "/multiplayer/", "/multiplayer.html",
+      "/daily-challenge", "/daily-challenge/", "/daily-challenge.html", "/leaderboard", "/leaderboard/", "/leaderboard.html"]
   }
 }
