@@ -17,7 +17,7 @@ export const securityHeaders = (isDev) => {
   style-src 'self' 'unsafe-inline';
   img-src 'self' data: blob: https:;
   font-src 'self' data:;
-  connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://firestore.googleapis.com https://www.google-analytics.com https://region1.google-analytics.com https://www.googletagmanager.com;
+  connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://firestore.googleapis.com https://www.google-analytics.com https://region1.google-analytics.com https://www.googletagmanager.com https://api.gameanalytics.com;
   frame-src 'self' https://*.firebaseapp.com https://accounts.google.com https://www.googletagmanager.com https://googleads.g.doubleclick.net;
   object-src 'none';
   base-uri 'self';
