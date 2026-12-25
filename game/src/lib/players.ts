@@ -48,7 +48,7 @@ const currentHost = (): string => {
     if (typeof window === "undefined") return "direct";
     let embedded = false;
     try {
-        embedded = window.top !== window.self;
+        embedded = window.parent !== window.self; // під смужкою нашого сайту parent схований - це не портал
     } catch {
         embedded = true;
     }

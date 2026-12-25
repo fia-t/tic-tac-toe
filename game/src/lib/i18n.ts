@@ -1404,6 +1404,14 @@ let initialized = false;
 export const initLocale = (): Promise<void> => {
     if (!initialized) {
         initialized = true;
+        // смужка нашого сайту над грою (лише наша адреса): мова, обрана там
+        if (typeof window !== "undefined") {
+            window.addEventListener("message", (event) => {
+                if (event.origin !== window.location.origin || event.data?.ag !== "lang") return;
+                const locale = LOCALES.find((l) => l === event.data.lang);
+                if (locale) chooseLocale(locale);
+            });
+        }
         void setLocale(getSavedLocale() ?? browserLocale());
     }
     return ready;

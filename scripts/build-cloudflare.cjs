@@ -66,6 +66,10 @@ fs.cpSync(EXPORT, path.join(OUT, 'assets'), { recursive: true });
   lines.push('/_next/static/*', '  Cache-Control: public, max-age=31536000, immutable');
   fs.writeFileSync(path.join(OUT, 'assets', '_headers'), lines.join('\n') + '\n');
 
+  // смужка сайту над грою (../../anytimegames-site, спершу зібрати його): worker.ts віддає bar.html людині, гра - в рамці під нею
+  const { shell } = require(path.join(ROOT, '..', '..', '..', 'anytimegames-site', 'scripts', 'bar-shell.mjs'));
+  fs.writeFileSync(path.join(OUT, 'assets', 'bar.html'), shell({ slug: 'tic-tac-toe-online', page: fs.readFileSync(path.join(EXPORT, 'index.html'), 'utf8') }));
+
   let config = fs.readFileSync(path.join(SRC, 'wrangler.jsonc'), 'utf8');
   const swaps = [
     ['"main": "worker.ts"', '"main": "../../platforms/cloudflare/worker.ts"'],

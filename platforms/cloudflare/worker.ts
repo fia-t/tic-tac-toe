@@ -609,6 +609,27 @@ const api = async (request: Request, env: Env, url: URL): Promise<Response> => {
     }
 };
 
+// The site's header above the game (../../anytimegames-site/scripts/bar-shell.mjs, 2026-12-25): a person who opens the page gets the shell
+// with the game in a frame (?ag=1). Portals' frames, the admin's previews and ZIP builders, search engines get the game itself, as before.
+const BAR_OFF = /[?&](preview|release|showcase|dev|bridge|nobar|sdk[\w-]*)(=|&|$)/;
+async function withBar(request: Request, env: Env, url: URL, file: string, canonical: string, game: () => Promise<Response>): Promise<Response> {
+  // a game's service worker hides whether it is a page or a frame ("empty"): the frame is known by its ?ag=1; a page that is in a frame after all goes to the game itself
+  const dest = request.headers.get('Sec-Fetch-Dest'), viaSW = dest === 'empty' && request.headers.get('Sec-Fetch-Mode') === 'navigate', ag = url.searchParams.has('ag');
+  const person = dest === 'document' || (viaSW && !ag), framed = (dest === 'iframe' || (viaSW && ag)) && request.headers.get('Sec-Fetch-Site') === 'same-origin';
+  if (request.method === 'GET' && person && !BAR_OFF.test(url.search)) {
+    const bar = await env.ASSETS.fetch(new URL(file, url));
+    if (bar.ok) return new Response(bar.body, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', Vary: 'Sec-Fetch-Dest', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', ...(viaSW ? {} : { 'X-Frame-Options': 'SAMEORIGIN' }), Link: '<' + canonical + '>; rel="canonical"' } });
+  }
+  const page = await game(), out = new Response(page.body, page);
+  out.headers.append('Vary', 'Sec-Fetch-Dest');
+  if (!out.headers.has('Link')) out.headers.set('Link', '<' + canonical + '>; rel="canonical"');
+  if (page.status !== 200 || !framed) return out;
+  const html = (await out.text()).replace(/<head>/i, '<head><script>try{parent.agIn&&parent.agIn(window)}catch(e){}document.currentScript.remove()</script>');
+  out.headers.delete('ETag'); out.headers.delete('Content-Length');
+  return new Response(html, { headers: out.headers });
+}
+
+const HOME = "https://tictactoe.anytimegames.net";
 const worker = {
     async fetch(request: Request, env: Env): Promise<Response> {
         const url = new URL(request.url);
@@ -621,10 +642,11 @@ const worker = {
             if (code && /^[A-Z0-9]{4,12}$/.test(code)) return Response.redirect(new URL(`/play/${code}`, url).href, 302);
             return Response.redirect(new URL("/", url).href, 302);
         }
+        // смужка сайту над грою (лише наша адреса): людині - сторінка зі смужкою, гра в рамці під нею
+        if (url.pathname === "/") return withBar(request, env, url, "/bar", HOME, () => env.ASSETS.fetch(request));
         // /play/КОД - одна статична сторінка /play/_ на всі кімнати (код бере з адреси PlayRoomEntry)
         if (/^\/play\/[A-Za-z0-9]+\/?$/.test(url.pathname) && url.pathname !== "/play/_") {
-            const page = await env.ASSETS.fetch(new URL("/play/_", url));
-            return new Response(page.body, page);
+            return withBar(request, env, url, "/bar", HOME, () => env.ASSETS.fetch(new URL("/play/_", url)));
         }
         return env.ASSETS.fetch(request);
     },
