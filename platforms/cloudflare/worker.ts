@@ -639,7 +639,8 @@ export const movedTo = (pathname: string): string | null => {
 const BAR_OFF = /[?&](preview|release|showcase|dev|bridge|nobar|sdk[\w-]*)(=|&|$)/;
 async function withBar(request: Request, env: Env, url: URL, file: string, canonical: string, game: () => Promise<Response>): Promise<Response> {
   // a game's service worker hides whether it is a page or a frame ("empty"): the frame is known by its ?ag=1; a page that is in a frame after all goes to the game itself
-  const dest = request.headers.get('Sec-Fetch-Dest'), viaSW = dest === 'empty' && request.headers.get('Sec-Fetch-Mode') === 'navigate', ag = url.searchParams.has('ag');
+  // (Firefox sends its pages as "same-origin", Chrome as "navigate"; the Accept header tells a page from a script's own request)
+  const dest = request.headers.get('Sec-Fetch-Dest'), viaSW = dest === 'empty' && (request.headers.get('Sec-Fetch-Mode') === 'navigate' || (request.headers.get('Sec-Fetch-Mode') === 'same-origin' && /text\/html/.test(request.headers.get('Accept') || ''))), ag = url.searchParams.has('ag');
   const person = dest === 'document' || (viaSW && !ag), framed = (dest === 'iframe' || (viaSW && ag)) && request.headers.get('Sec-Fetch-Site') === 'same-origin';
   if (request.method === 'GET' && person && !BAR_OFF.test(url.search)) {
     const bar = await env.ASSETS.fetch(new URL(file, url));
